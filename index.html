@@ -70,7 +70,7 @@ const firebaseConfig = {
 };
 // ──────────────────────────────────────────────────────────
 // URL pública de BAP ID (hub de cuentas de BAP Studios)
-const BAP_ID_URL = 'https://fernandoaaa123.github.io/BAP-ID/';
+const BAP_ID_URL = 'https://fernandoaaa.github.io/BAP-STUDIOS/';
 // ──────────────────────────────────────────────────────────
 
 // Detectar si la config ya fue reemplazada
@@ -1410,6 +1410,7 @@ body.mode-pc #sModes > *{
       <div style="display:flex;width:100%;max-width:860px;">
         <button class="shop-tab active" id="collTabChars" onclick="switchCollTab('chars')" style="border-bottom-color:var(--PU);">🧍 PERSONAJES</button>
         <button class="shop-tab" id="collTabBalls" onclick="switchCollTab('balls')">⚪ BALONES</button>
+        <button class="shop-tab" id="collTabPwups" onclick="switchCollTab('pwups')">⚡ PODERES</button>
         <button class="shop-tab" id="collTabChests" onclick="switchCollTab('chests')">📦 COFRES</button>
       </div>
     </div>
@@ -1417,6 +1418,7 @@ body.mode-pc #sModes > *{
   <div style="width:100%;max-width:860px;padding:14px;">
     <div id="collPanelChars" class="shop-panel active"><div id="rosterContent" style="width:100%;"></div></div>
     <div id="collPanelBalls" class="shop-panel"><div id="collBallsContent" style="width:100%;"></div></div>
+    <div id="collPanelPwups" class="shop-panel"><div id="collPwupsContent" style="width:100%;"></div></div>
     <div id="collPanelChests" class="shop-panel"><div id="collChestsContent" style="width:100%;"></div></div>
   </div>
 </div>
@@ -1830,6 +1832,15 @@ body.mode-pc #sModes > *{
     <div id="msgBar"></div>
     <div id="comboDisplay"></div>
     <div id="pwupDisplay"></div>
+    <!-- Botón de poder equipado con cooldown -->
+    <div id="equippedPwupBtn" onclick="activateEquippedPwup()" style="display:none;position:fixed;bottom:74px;right:10px;z-index:402;cursor:pointer;text-align:center;user-select:none;">
+      <div id="equippedPwupIcon" style="font-size:26px;line-height:1;filter:drop-shadow(0 0 8px #fff);transition:filter .2s;"></div>
+      <div id="equippedPwupName" style="font-size:4px;color:#eee;letter-spacing:1px;margin:2px 0;"></div>
+      <div id="equippedPwupCdBar" style="width:44px;height:5px;background:#222;border-radius:3px;overflow:hidden;border:1px solid #444;margin:0 auto;">
+        <div id="equippedPwupCdFill" style="height:100%;width:100%;border-radius:3px;transition:width .1s linear;"></div>
+      </div>
+      <div id="equippedPwupCdTxt" style="font-size:4px;color:#aaa;margin-top:1px;"></div>
+    </div>
     <button id="fleeBtn" onclick="endGame(null)" data-i18n="surrender">→ SURRENDER</button>
   </div>
 </div>
@@ -1999,15 +2010,16 @@ function switchShopTab(tab){
   if(tab==='chests') buildShopChests();
 }
 function switchCollTab(tab){
-  document.getElementById('collTabChars').classList.toggle('active', tab==='chars');
-  document.getElementById('collTabBalls').classList.toggle('active', tab==='balls');
-  document.getElementById('collTabChests').classList.toggle('active', tab==='chests');
-  document.getElementById('collPanelChars').classList.toggle('active', tab==='chars');
-  document.getElementById('collPanelBalls').classList.toggle('active', tab==='balls');
-  document.getElementById('collPanelChests').classList.toggle('active', tab==='chests');
+  ['chars','balls','pwups','chests'].forEach(t=>{
+    const btn=$$('collTab'+t[0].toUpperCase()+t.slice(1));
+    const pan=$$('collPanel'+t[0].toUpperCase()+t.slice(1));
+    if(btn)btn.classList.toggle('active',tab===t);
+    if(pan)pan.classList.toggle('active',tab===t);
+  });
   const sRosterEl=$$('sRoster');if(sRosterEl)sRosterEl.scrollTop=0;
   if(tab==='balls') buildCollectionBalls();
   if(tab==='chests') buildCollectionChests();
+  if(tab==='pwups') buildCollectionPwups();
 }
 // Genera el HTML de estado de una carta de balón: precio/fichas/exclusiva/equipado
 function _ballStatusHtml(b,active){
@@ -2025,6 +2037,64 @@ function _ballStatusHtml(b,active){
   if(active)return `<div class="ball-card-status active">✓ EQUIPADO</div>`;
   return `<div class="ball-card-status owned">EQUIPAR</div>`;
 }
+// ═══════════════════════════════════════════════
+// POWER-UPS COLECCIÓN — equip + cooldown en partida
+// ═══════════════════════════════════════════════
+const PWUP_SHARD_COST={common:60,rare:45,epic:30,legendary:15};
+const PWUP_CD_BY_RARITY={common:45,rare:35,epic:25,legendary:15};
+
+function buildCollectionPwups(){
+  const cont=$$('collPwupsContent');if(!cont)return;cont.innerHTML='';
+  sv.pwupShards=sv.pwupShards||{};
+  sv.pwupUnlocked=sv.pwupUnlocked||{heal:true,fireball:true}; // los 2 comunes iniciales desbloqueados
+  const equippedId=sv.equippedPwup||null;
+
+  const header=document.createElement('div');
+  header.style.cssText='font-size:6px;color:#aaa;letter-spacing:1px;margin-bottom:12px;text-align:center;';
+  header.textContent='Equipa un poder activo — se activa en partida con un botón y tiene tiempo de enfriamiento.';
+  cont.appendChild(header);
+
+  ['common','rare','epic','legendary'].forEach(rarity=>{
+    const section=document.createElement('div');
+    section.style.cssText='margin-bottom:18px;';
+    const rcol=RARITY_COLOR[rarity];
+    section.innerHTML=`<div style="font-size:7px;color:${rcol};letter-spacing:2px;border-bottom:1px solid ${rcol}44;padding-bottom:4px;margin-bottom:8px;text-shadow:0 0 8px ${rcol}88;">${RARITY_LABEL[rarity]} — CD: ${PWUP_CD_BY_RARITY[rarity]}s</div>`;
+    const grid=document.createElement('div');
+    grid.style.cssText='display:flex;flex-wrap:wrap;gap:8px;';
+
+    POWERUPS.filter(p=>p.rarity===rarity).forEach(p=>{
+      const unlocked=sv.pwupUnlocked[p.id]||false;
+      const shards=sv.pwupShards[p.id]||0;
+      const need=PWUP_SHARD_COST[rarity];
+      const isEquipped=equippedId===p.id;
+      const card=document.createElement('div');
+      card.style.cssText=`width:80px;border-radius:10px;border:2px solid ${isEquipped?rcol:'#333'};background:linear-gradient(160deg,${rcol}18,#0a0a18);display:flex;flex-direction:column;align-items:center;padding:8px 4px 6px;cursor:pointer;position:relative;transition:border-color .15s;box-shadow:${isEquipped?'0 0 12px '+rcol+'88':''};`;
+      card.innerHTML=`
+        <img src="${p.imgUrl}" style="width:48px;height:48px;object-fit:contain;border-radius:8px;margin-bottom:3px;border:1px solid ${rcol}44;">
+        <div style="font-size:5.5px;color:${rcol};letter-spacing:1px;margin:2px 0 1px;text-align:center;font-weight:bold;">${p.name.replace(/^\S+\s/,'')}</div>
+        <div style="font-size:4.5px;color:#9988bb;text-align:center;line-height:1.5;margin-bottom:4px;">${p.desc}</div>
+        <div style="font-size:4px;color:#778;margin-bottom:5px;">⏱ ${PWUP_CD_BY_RARITY[rarity]}s</div>
+        ${unlocked
+          ? `<div style="font-size:5px;padding:2px 6px;border-radius:4px;background:${isEquipped?rcol:'#222'};color:${isEquipped?'#000':'#aaa'};font-weight:bold;">${isEquipped?'✓ EQUIPADO':'EQUIPAR'}</div>`
+          : `<div style="font-size:4.5px;color:#aaa;">${shards}/${need} fichas</div><div style="font-size:5px;padding:2px 6px;border-radius:4px;background:#111;color:#555;">🔒 BLOQUEADO</div>`
+        }
+        <div style="position:absolute;top:4px;left:4px;width:7px;height:7px;border-radius:50%;background:${rcol};box-shadow:0 0 4px ${rcol};"></div>`;
+      card.onclick=()=>{
+        if(!unlocked){
+          if(shards>=need){sv.pwupShards[p.id]=shards-need;sv.pwupUnlocked[p.id]=true;saveSv();toast('⚡ '+p.name+' DESBLOQUEADO!',rcol);buildCollectionPwups();}
+          else toast('Necesitas '+(need-shards)+' fichas más','#ff4444');
+          return;
+        }
+        sv.equippedPwup=isEquipped?null:p.id;saveSv();
+        toast(isEquipped?'Poder desbloqueado':'⚡ '+p.name+' equipado',rcol);
+        buildCollectionPwups();
+      };
+      grid.appendChild(card);
+    });
+    section.appendChild(grid);cont.appendChild(section);
+  });
+}
+
 function buildCollectionBalls(){
   const cont=$$('collBallsContent');if(!cont)return;cont.innerHTML='';
   const grid=document.createElement('div');grid.className='ball-grid';
@@ -2575,10 +2645,32 @@ function _refreshSettingsAccount(){
     statusEl.innerHTML='✅ Conectado'+(window._gbName?' como <span style="color:#dd99ff;">'+window._gbName+'</span>':'')+'<br>Tu progreso se guarda en la nube.';
     btnEl.textContent='⚙️ GESTIONAR CUENTA';
     btnEl.onclick=function(){closeSettings();showProfile();};
+    // Mostrar botón de Google si no está ya vinculado con Google
+    let gBtn=$$('settingsGoogleBtn');
+    if(!gBtn){
+      gBtn=document.createElement('button');
+      gBtn.id='settingsGoogleBtn';
+      gBtn.style.cssText='font-family:"Press Start 2P",monospace;font-size:6.5px;padding:9px 14px;cursor:pointer;border:2px solid #4285f4;border-radius:6px;background:rgba(20,40,120,.5);color:#80b0ff;width:100%;margin-top:7px;';
+      btnEl.parentNode.insertBefore(gBtn,btnEl.nextSibling);
+    }
+    gBtn.textContent='🔗 VINCULAR CON GOOGLE';
+    gBtn.style.display='block';
+    gBtn.onclick=function(){authGoogleLogin();};
   }else{
     statusEl.textContent='Sin cuenta — el progreso solo se guarda en este navegador.';
     btnEl.textContent='🔗 INICIAR SESIÓN / CREAR CUENTA';
     btnEl.onclick=function(){closeSettings();if(window._fbShowAuthGate)window._fbShowAuthGate();};
+    // Botón de Google directo también en estado no conectado
+    let gBtn=$$('settingsGoogleBtn');
+    if(!gBtn){
+      gBtn=document.createElement('button');
+      gBtn.id='settingsGoogleBtn';
+      gBtn.style.cssText='font-family:"Press Start 2P",monospace;font-size:6.5px;padding:9px 14px;cursor:pointer;border:2px solid #4285f4;border-radius:6px;background:rgba(20,40,120,.5);color:#80b0ff;width:100%;margin-top:7px;';
+      btnEl.parentNode.insertBefore(gBtn,btnEl.nextSibling);
+    }
+    gBtn.textContent='🔵 CONTINUAR CON GOOGLE';
+    gBtn.style.display='block';
+    gBtn.onclick=function(){authGoogleLogin();};
   }
 }
 
@@ -3286,13 +3378,20 @@ function applyBallSkinEffect(dmg,src,dest){
   return dmg;
 }
 const POWERUPS=[
-  {id:'fireball',name:'🔥 FIREBALL',col:'#ff4400',desc:'+3 daño próximo tiro',duration:1},
-  {id:'blastball',name:'💥 BLASTBALL',col:'#ff8800',desc:'AOE — daña al objetivo y adyacentes',duration:1},
-  {id:'poisonball',name:'☠️ POISONBALL',col:'#00cc44',desc:'El objetivo pierde 1 HP por turno',duration:3},
-  {id:'speedball',name:'⚡ SPEEDBALL',col:'#00ccff',desc:'Balón imposible de bloquear',duration:1},
-  {id:'armor',name:'🛡 ARMADURA',col:'#aaaaaa',desc:'Absorbe 1 golpe gratis',duration:2},
-  {id:'heal',name:'❤️ CURACIÓN',col:'#ff5577',desc:'+1 HP al personaje activo',duration:0},
-  {id:'rageboost',name:'💜 RABIA+',col:'#cc44ff',desc:'+40% rabia instantáneo',duration:0},
+  // ── Comunes ────────────────────────────────────────────
+  {id:'fireball',   name:'🔥 FIREBALL',  col:'#ff4400',rarity:'common',   desc:'+3 daño próximo tiro',       cdBase:45,duration:1, imgUrl:'https://placehold.co/64x64/ff4400/fff?text=🔥'},
+  {id:'speedball',  name:'⚡ SPEEDBALL', col:'#00ccff',rarity:'common',   desc:'Balón imposible de bloquear',cdBase:45,duration:1, imgUrl:'https://placehold.co/64x64/00ccff/fff?text=⚡'},
+  {id:'heal',       name:'❤️ CURACIÓN',  col:'#ff5577',rarity:'common',   desc:'+1 HP al personaje activo',  cdBase:45,duration:0, imgUrl:'https://placehold.co/64x64/ff5577/fff?text=❤️'},
+  // ── Raros ──────────────────────────────────────────────
+  {id:'poisonball', name:'☠️ POISONBALL',col:'#00cc44',rarity:'rare',     desc:'El objetivo pierde HP/turno',cdBase:35,duration:3, imgUrl:'https://placehold.co/64x64/00cc44/fff?text=☠️'},
+  {id:'rageboost',  name:'💜 RABIA+',    col:'#cc44ff',rarity:'rare',     desc:'+40% rabia instantáneo',     cdBase:35,duration:0, imgUrl:'https://placehold.co/64x64/cc44ff/fff?text=💜'},
+  {id:'armor',      name:'🛡 ARMADURA',  col:'#aaaaaa',rarity:'rare',     desc:'Absorbe 1 golpe gratis',     cdBase:35,duration:2, imgUrl:'https://placehold.co/64x64/aaaaaa/fff?text=🛡'},
+  // ── Épicos ─────────────────────────────────────────────
+  {id:'blastball',  name:'💥 BLASTBALL', col:'#ff8800',rarity:'epic',     desc:'AOE — daña objetivo y adyacentes',cdBase:25,duration:1, imgUrl:'https://placehold.co/64x64/ff8800/fff?text=💥'},
+  {id:'grabball',   name:'🧲 GRAB BALL', col:'#ffe600',rarity:'epic',     desc:'Roba el balón desde cualquier lugar',cdBase:25,duration:1, imgUrl:'https://placehold.co/64x64/ffe600/000?text=🧲'},
+  // ── Legendarios ────────────────────────────────────────
+  {id:'megaheal',   name:'💖 MEGA HEAL', col:'#ff2277',rarity:'legendary',desc:'+2 HP a todo el equipo',    cdBase:15,duration:0, imgUrl:'https://placehold.co/64x64/ff2277/fff?text=💖'},
+  {id:'doubleball', name:'🌀 DOUBLE SHOT',col:'#7700ff',rarity:'legendary',desc:'Lanza el balón dos veces seguidas',cdBase:15,duration:2, imgUrl:'https://placehold.co/64x64/7700ff/fff?text=🌀'},
 ];
 
 // ═══════════════════════════════════════════════
@@ -4196,8 +4295,10 @@ class Fighter{
       ensureShieldImgs();
       const alpha=Math.min(1,this._shieldTimer/20);
       if(shieldImg&&shieldImg.complete&&shieldImg.naturalWidth>0){
-        c.save();c.globalAlpha=alpha;c.shadowColor='#00aaff';c.shadowBlur=14;
-        const bsz=30;const bY=(this.armor>0||this._shieldBrokenTimer>0)?dy-bsz-34:dy-bsz-6;
+        c.save();c.globalAlpha=alpha;c.shadowColor='#00aaff';c.shadowBlur=18;
+        const bsz=54;
+        // Parte inferior del personaje (justo sobre el suelo)
+        const bY=dy+sprH-bsz+8;
         c.drawImage(shieldImg,cx-bsz/2,bY,bsz,bsz);
         c.restore();
       }
@@ -4238,6 +4339,55 @@ let counterSide=null; // PASO 2: 'l' o 'r' — qué equipo puede contraatacar
 const THROW_COOLDOWN_FRAMES=55; // PASO 2: ~0.9s a 60fps — tiempo de recarga tras lanzar, en vez de "esperar tu turno"
 let skipsShield=false,shakeF=0,shakeA=0,animId=null,leaderBuffActive={},turnCount=0,popsHealTimer=0,_donFirstThrowUsed=false,_audreyFirstThrowUsed=false;
 let floorPowerups=[],activePowerup=null,armorShield=0,poisonTarget=null;
+// ── Poder equipado (activo, con cooldown) ──────────────
+let _equippedPwupCd=0,_equippedPwupCdMax=0,_equippedPwupTimer=null;
+
+function _initEquippedPwup(){
+  const id=sv.equippedPwup;if(!id)return;
+  const def=POWERUPS.find(p=>p.id===id);if(!def)return;
+  const btn=$$('equippedPwupBtn');if(!btn)return;
+  const rcol=def.col||'#00d4ff';
+  $$('equippedPwupIcon').innerHTML=def.imgUrl
+    ?`<img src="${def.imgUrl}" style="width:36px;height:36px;object-fit:contain;border-radius:6px;">`
+    :def.name.split(' ')[0];
+  $$('equippedPwupName').textContent=def.name.replace(/^\S+\s/,'');
+  $$('equippedPwupCdFill').style.background=rcol;
+  _equippedPwupCdMax=PWUP_CD_BY_RARITY[def.rarity]||45;
+  _equippedPwupCd=0; // listo desde el inicio
+  btn.style.display='block';
+  _updateEquippedPwupUI();
+}
+
+function _updateEquippedPwupUI(){
+  const btn=$$('equippedPwupBtn');if(!btn)return;
+  const fill=$$('equippedPwupCdFill');
+  const txt=$$('equippedPwupCdTxt');
+  const icon=$$('equippedPwupIcon');
+  const pct=_equippedPwupCd<=0?1:(_equippedPwupCdMax-_equippedPwupCd)/_equippedPwupCdMax;
+  fill.style.width=(pct*100)+'%';
+  const ready=_equippedPwupCd<=0;
+  txt.textContent=ready?'¡LISTO!':_equippedPwupCd+'s';
+  icon.style.filter=ready?'drop-shadow(0 0 10px #ffe600)':'grayscale(1) brightness(.5)';
+  btn.style.opacity=ready?'1':'0.7';
+}
+
+function activateEquippedPwup(){
+  if(!active)return;
+  const id=sv.equippedPwup;if(!id)return;
+  const def=POWERUPS.find(p=>p.id===id);if(!def)return;
+  if(_equippedPwupCd>0){toast('Enfriándose: '+_equippedPwupCd+'s','#ff4444');return;}
+  if(myNetRole()==='guest'){_guestSendInput('equippedPwup',{id});} 
+  else {applyPowerup(def);}
+  // Iniciar cooldown
+  _equippedPwupCd=_equippedPwupCdMax;
+  _updateEquippedPwupUI();
+  clearInterval(_equippedPwupTimer);
+  _equippedPwupTimer=setInterval(()=>{
+    _equippedPwupCd=Math.max(0,_equippedPwupCd-1);
+    _updateEquippedPwupUI();
+    if(_equippedPwupCd<=0)clearInterval(_equippedPwupTimer);
+  },1000);
+}
 let comboCount=0,comboTimer=0,comboMax=0;
 let parts=[],floats=[];
 
@@ -4319,6 +4469,7 @@ function startBattle(){
   if(leaderBuffActive.key==='techmo'){const ve=teamE.filter(j=>j.alive);if(ve.length){const t=ve[Math.floor(Math.random()*ve.length)];t._superDisabled=99;spawnFloat('SUPER HACKEADO!',t.x,t.y-20,'#00ffcc');}}
   if(leaderBuffActive.key==='antipops'){teamJ.filter(j=>j.alive).forEach(j=>j.armor=1);spawnFloat('¡SINGULARIDAD PROTECTORA!',W/2,90,'#cc00ff');}
   setTimeout(spawnFloorPowerup,4000);
+  _initEquippedPwup();
   if(animId)cancelAnimationFrame(animId);
   _applyArenaBg(currentBgIndex);
 
@@ -4353,7 +4504,7 @@ function _resetArenaBg(){const el=$$('sGame');if(el)el.style.background='var(--B
 function applyLeaderBuff(){if(!leaderKey||!CHARS[leaderKey])return;leaderBuffActive.key=leaderKey;leaderBuffActive.desc=CHARS[leaderKey].leaderBuff;spawnFloat('BUFF: '+CHARS[leaderKey].name,W/2,H/2-60,'#ffe600');}
 function spawnFloorPowerup(){if(!active)return;if(myNetRole()==='guest')return;const def=POWERUPS[Math.floor(Math.random()*POWERUPS.length)];floorPowerups.push({x:W/4+Math.random()*(W/2),y:60+Math.random()*(H-120),def,pulse:0});if(active)setTimeout(spawnFloorPowerup,8000+Math.random()*6000);}
 function checkBallPickupPowerup(){if(!floorPowerups.length)return;for(let i=floorPowerups.length-1;i>=0;i--){const p=floorPowerups[i];const dx=ball.x-p.x,dy=ball.y-p.y;if(Math.sqrt(dx*dx+dy*dy)<22){applyPowerup(p.def);floorPowerups.splice(i,1);}}}
-function applyPowerup(def){sfxPwup();bStats.pwup++;showPowerup(def.name+' — '+def.desc,def.col);if(def.id==='fireball'){ball.type='fireball';activePowerup=def;}else if(def.id==='blastball'){ball.type='blastball';activePowerup=def;}else if(def.id==='poisonball'){ball.type='poisonball';activePowerup=def;}else if(def.id==='speedball'){ball.type='speedball';activePowerup=def;}else if(def.id==='armor'){armorShield=def.duration;teamJ.filter(j=>j.alive).forEach(j=>j.armor=def.duration);spawnFloat('ARMADURA!',W/4,H/2,'#aaaaaa');}else if(def.id==='heal'){const target=ball.owner||teamJ.find(j=>j.alive);if(target)target.heal(1);}else if(def.id==='rageboost'){addRage('j',40);spawnFloat('+RABIA!',W/4,H/2,'#cc44ff');}$$('pwupDisplay').textContent=activePowerup?activePowerup.name+' ACTIVO':'';}
+function applyPowerup(def){sfxPwup();bStats.pwup++;showPowerup(def.name+' — '+def.desc,def.col);if(def.id==='fireball'){ball.type='fireball';activePowerup=def;}else if(def.id==='blastball'){ball.type='blastball';activePowerup=def;}else if(def.id==='poisonball'){ball.type='poisonball';activePowerup=def;}else if(def.id==='speedball'){ball.type='speedball';activePowerup=def;}else if(def.id==='armor'){armorShield=def.duration;teamJ.filter(j=>j.alive).forEach(j=>j.armor=def.duration);spawnFloat('ARMADURA!',W/4,H/2,'#aaaaaa');}else if(def.id==='heal'){const target=ball.owner||teamJ.find(j=>j.alive);if(target)target.heal(1);}else if(def.id==='rageboost'){addRage('j',40);spawnFloat('+RABIA!',W/4,H/2,'#cc44ff');}else if(def.id==='grabball'){activePowerup=def;spawnFloat('🧲 GRAB BALL!',W/4,H/2,'#ffe600');}else if(def.id==='megaheal'){teamJ.filter(j=>j.alive).forEach(j=>j.heal(2));spawnFloat('💖 MEGA HEAL!',W/4,H/2,'#ff2277');}else if(def.id==='doubleball'){activePowerup=def;spawnFloat('🌀 DOUBLE SHOT!',W/4,H/2,'#7700ff');}$$('pwupDisplay').textContent=activePowerup?activePowerup.name+' ACTIVO':'';}
 function updHUD(){
   const jv=teamJ.filter(j=>j.alive).length,ev=teamE.filter(j=>j.alive).length;
   const jTotal=teamJ.length||3,eTotal=teamE.length||3;
@@ -4485,21 +4636,20 @@ function onPointerDown(e){
       const pickDist=Math.sqrt(bdx*bdx+bdy*bdy);
       console.log('[NET][GUEST] intento de pickup: gx=',gx.toFixed(1),'gy=',gy.toFixed(1),'ball.x=',ball.x.toFixed(1),'ball.y=',ball.y.toFixed(1),'distancia=',pickDist.toFixed(1));
       if(pickDist<60){
+        // GRAB BALL: sin power-up el guest solo puede recoger en su mitad (x > W/2, lado derecho)
+        const ballInGuestHalf=ball.x>=W/2;
+        const canGrabGuest=ballInGuestHalf||(activePowerup&&activePowerup.id==='grabball');
+        if(!canGrabGuest){spawnFloat('⛔ USA GRAB BALL',ball.x,ball.y-20,'#ffe600');return;}
         const myTeamPick=myAllowedTeam().filter(j=>j.alive);
         if(myTeamPick.length){
           const nearest=myTeamPick.reduce((a,b)=>
             Math.hypot(a.x+a.w/2-ball.x,a.y+a.h/2-ball.y)<Math.hypot(b.x+b.w/2-ball.x,b.y+b.h/2-ball.y)?a:b);
           console.log('[NET][GUEST] pickup ENVIADO con key=',nearest.key);
-          // FIX BUG REAL: el guest solo enviaba el input y esperaba a que el host
-          // lo confirmara por la red (ida+vuelta + siguiente broadcast, ~50-100ms)
-          // antes de que ball.owner cambiara — por eso se sentía "trabado" o como
-          // si nunca recogiera, a diferencia de J1 que lo hace instantáneo y local.
-          // Aplicamos el pickup OPTIMISTA aquí mismo (igual que J1) para feedback
-          // inmediato; el host de todas formas confirma/corrige en el próximo
-          // _applyGameState si hubiera alguna discrepancia.
           ball.owner=nearest;ball.onGround=false;spawnFloat('¡RECOGIDO!',ball.x,ball.y,'#00d4ff');
+          const _usingGrab=activePowerup&&activePowerup.id==='grabball';
+          if(_usingGrab){activePowerup=null;$$('pwupDisplay').textContent='';spawnFloat('🧲 USADO!',ball.x,ball.y-30,'#ffe600');}
           window._guestOptimisticPickupUntil=Date.now()+300;
-          _guestSendInput('pickup',{key:nearest.key});
+          _guestSendInput('pickup',{key:nearest.key,grabball:_usingGrab||false});
         }
         return;
       }
@@ -4596,10 +4746,17 @@ function onPointerDown(e){
   if(ball.onGround&&!ball.inFlight&&!ball.owner){
     const bdx=x-ball.x,bdy=y-ball.y;
     if(Math.sqrt(bdx*bdx+bdy*bdy)<36){
-      // Nearest living ally picks it up
+      // GRAB BALL: permite recoger desde cualquier lado del campo
+      // Sin power-up: solo puedes recoger si el balón está en tu mitad (x < W/2)
+      const ballInMyHalf=ball.x<=W/2;
+      const canGrab=ballInMyHalf||(activePowerup&&activePowerup.id==='grabball');
+      if(!canGrab){spawnFloat('⛔ USA GRAB BALL',ball.x,ball.y-20,'#ffe600');return;}
       const nearest=myTeam.filter(j=>j.alive).reduce((a,b)=>
         Math.hypot(a.x+a.w/2-ball.x,a.y+a.h/2-ball.y)<Math.hypot(b.x+b.w/2-ball.x,b.y+b.h/2-ball.y)?a:b,myTeam.filter(j=>j.alive)[0]);
-      if(nearest){ball.owner=nearest;ball.onGround=false;spawnFloat('¡RECOGIDO!',ball.x,ball.y,'#00d4ff');}
+      if(nearest){
+        ball.owner=nearest;ball.onGround=false;spawnFloat('¡RECOGIDO!',ball.x,ball.y,'#00d4ff');
+        if(activePowerup&&activePowerup.id==='grabball'){activePowerup=null;$$('pwupDisplay').textContent='';spawnFloat('🧲 USADO!',ball.x,ball.y-30,'#ffe600');}
+      }
       return;
     }
   }
@@ -4871,13 +5028,18 @@ function onPointerDownJ1(x,y){
   if(ball.onGround&&!ball.inFlight&&!ball.owner){
     const bdx=x-ball.x,bdy=y-ball.y;
     if(Math.sqrt(bdx*bdx+bdy*bdy)<48){
+      const ballInJ1Half=ball.x<=W/2;
+      const canGrabJ1=ballInJ1Half||(activePowerup&&activePowerup.id==='grabball');
+      if(!canGrabJ1){spawnFloat('⛔ GRAB BALL',ball.x,ball.y-20,'#ffe600');return;}
       const vivos=teamJ.filter(j=>j.alive);
       const nearest=vivos.reduce((a,b)=>Math.hypot(a.x+a.w/2-ball.x,a.y+a.h/2-ball.y)<Math.hypot(b.x+b.w/2-ball.x,b.y+b.h/2-ball.y)?a:b,vivos[0]);
-      if(nearest){ball.owner=nearest;ball.onGround=false;spawnFloat('¡RECOGIDO!',ball.x,ball.y,'#00d4ff');}
+      if(nearest){
+        ball.owner=nearest;ball.onGround=false;spawnFloat('¡RECOGIDO!',ball.x,ball.y,'#00d4ff');
+        if(activePowerup&&activePowerup.id==='grabball'){activePowerup=null;$$('pwupDisplay').textContent='';spawnFloat('🧲 USADO!',ball.x,ball.y-30,'#ffe600');}
+      }
       return;
     }
   }
-  // J1: puede arrastrar SOLO teamJ (nunca teamE)
   const hitAllyAny=hitFighter(teamJ,x,y,44);if(hitAllyAny){dragFighter=hitAllyAny;isDragging=true;hitAllyAny.isDragged=true;touchStart.target=hitAllyAny;touchStart.targetType='ally';return;}
   // J1: puede APUNTAR/DISPARAR al rival (solo toque, no arrastre)
   const hitOpp=hitFighter(teamE,x,y,44);
@@ -4896,9 +5058,15 @@ function onPointerDownJ2(x,y){
   if(ball.onGround&&!ball.inFlight&&!ball.owner){
     const bdx=x-ball.x,bdy=y-ball.y;
     if(Math.sqrt(bdx*bdx+bdy*bdy)<48){
+      const ballInJ2Half=ball.x>=W/2;
+      const canGrabJ2=ballInJ2Half||(activePowerup&&activePowerup.id==='grabball');
+      if(!canGrabJ2){spawnFloat('⛔ GRAB BALL',ball.x,ball.y-20,'#ffe600');return;}
       const vivos=teamE.filter(j=>j.alive);
       const nearest=vivos.reduce((a,b)=>Math.hypot(a.x+a.w/2-ball.x,a.y+a.h/2-ball.y)<Math.hypot(b.x+b.w/2-ball.x,b.y+b.h/2-ball.y)?a:b,vivos[0]);
-      if(nearest){ball.owner=nearest;ball.onGround=false;spawnFloat('¡RECOGIDO!',ball.x,ball.y,'#ff2277');}
+      if(nearest){
+        ball.owner=nearest;ball.onGround=false;spawnFloat('¡RECOGIDO!',ball.x,ball.y,'#ff2277');
+        if(activePowerup&&activePowerup.id==='grabball'){activePowerup=null;$$('pwupDisplay').textContent='';spawnFloat('🧲 USADO!',ball.x,ball.y-30,'#ffe600');}
+      }
       return;
     }
   }
@@ -5464,6 +5632,8 @@ function endGame(win){
   $$('blockBig').style.display='none';$$('counterBig').style.display='none';$$('comboBig').style.display='none';$$('comboDisplay').textContent='';
   // Detener broadcast del host y limpiar estado de input del guest
   if(_hostBroadcastTimer){clearInterval(_hostBroadcastTimer);_hostBroadcastTimer=null;}
+  clearInterval(_equippedPwupTimer);_equippedPwupCd=0;
+  const _epBtn=$$('equippedPwupBtn');if(_epBtn)_epBtn.style.display='none';
   window._guestDragFighter=null;window._guestAimStart=null;
   // Cierre de conexión WebRTC (online ranked y/o versus por sala)
   if(_onlineChannel||_netChannel||_rtcPC){ try{_rtcClean();}catch(e){} }
@@ -6575,10 +6745,29 @@ function _hostApplyInput(action,d){
   if(action==='block'){if(blockWin)doBlock();else console.log('[NET][HOST] block ignorado: blockWin=false');}
   if(action==='counter'){if(counterWin)doCounter();else console.log('[NET][HOST] counter ignorado: counterWin=false');}
   if(action==='super'){if(rageE>=100)doSuperJ2();else console.log('[NET][HOST] super ignorado: rageE=',rageE);}
+  if(action==='equippedPwup'){
+    const def=POWERUPS.find(p=>p.id===d.id);
+    if(def){
+      // Aplicar el efecto pero sobre teamE (equipo del guest en el host)
+      if(def.id==='heal'){const t=ball.owner||teamE.find(j=>j.alive);if(t)t.heal(1);}
+      else if(def.id==='megaheal'){teamE.filter(j=>j.alive).forEach(j=>j.heal(2));}
+      else if(def.id==='rageboost'){addRage('e',40);}
+      else if(def.id==='armor'){teamE.filter(j=>j.alive).forEach(j=>j.armor=(def.duration||2));}
+      else {applyPowerup(def);} // los de balón se aplican igual
+    }
+    return;
+  }
   if(action==='pickup'){
     const f=teamE.find(f=>f.key===d.key);
-    if(f&&!ball.inFlight&&ball.onGround){ball.owner=f;ball.onGround=false;}
-    else console.log('[NET][HOST] pickup FALLÓ. f=',!!f,'ball.inFlight=',ball.inFlight,'ball.onGround=',ball.onGround,'key=',d.key,'teamE keys=',teamE.map(t=>t.key));
+    // Restricción: guest solo puede recoger desde su mitad (x >= W/2)
+    // a menos que haya enviado flag grabball=true (power-up activo en su turno)
+    const ballInGuestHalf=ball.x>=W/2;
+    const guestHasGrab=d.grabball===true;
+    if(f&&!ball.inFlight&&ball.onGround&&(ballInGuestHalf||guestHasGrab)){
+      ball.owner=f;ball.onGround=false;
+    } else {
+      console.log('[NET][HOST] pickup BLOQUEADO. f=',!!f,'onGround=',ball.onGround,'ballX=',ball.x.toFixed(0),'W/2=',Math.round(W/2),'guestHasGrab=',guestHasGrab);
+    }
   }
 }
 
