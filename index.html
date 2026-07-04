@@ -308,26 +308,46 @@ async function _fbLoadCloud() {
       const merged = { ...window.sv };
       const numKeys = ['coins','tickets','wins','gamesPlayed','comboBest',
                        'infiniteBest','lF','lV','lR','lB','lC',
-                       'storyChapter','tournamentRound'];
+                       'storyChapter','tournamentRound','chests','lastDailyChestTs'];
       numKeys.forEach(k => {
         merged[k] = Math.max(merged[k]||0, cloud[k]||0);
       });
-      // Arrays y objetos: unir
+      // Strings simples: preferir nube si el local es el valor por defecto
+      const strKeys = ['equippedBall','equippedPwup'];
+      strKeys.forEach(k => {
+        if(cloud[k] && (!merged[k] || merged[k]==='default')) merged[k]=cloud[k];
+      });
+      // Arrays: unir sin duplicados
       if (cloud.unlockedChars)
-        merged.unlockedChars = [...new Set([...merged.unlockedChars||[], ...cloud.unlockedChars])];
-      if (cloud.storyProgress)
-        merged.storyProgress = { ...cloud.storyProgress, ...merged.storyProgress };
-      if (cloud.challengeProgress)
-        merged.challengeProgress = { ...cloud.challengeProgress, ...merged.challengeProgress };
-      if (cloud.achievements)
-        merged.achievements = { ...cloud.achievements, ...merged.achievements };
+        merged.unlockedChars = [...new Set([...(merged.unlockedChars||[]), ...cloud.unlockedChars])];
+      if (cloud.unlockedBalls)
+        merged.unlockedBalls = [...new Set([...(merged.unlockedBalls||[]), ...cloud.unlockedBalls])];
+      if (cloud.dailyDone)
+        merged.dailyDone = [...new Set([...(merged.dailyDone||[]), ...cloud.dailyDone])];
+      // Objetos clave→número: tomar el mayor valor por clave (progreso más alto gana)
+      const maxObjKeys = ['charLevels','charXp','charRanks','charShards','ballShards'];
+      maxObjKeys.forEach(k => {
+        const local = merged[k]||{};
+        const remote = cloud[k]||{};
+        const combined = {...remote};
+        Object.keys(local).forEach(id => {
+          combined[id] = Math.max(combined[id]||0, local[id]||0);
+        });
+        merged[k] = combined;
+      });
+      // Objetos clave→objeto/bool: unir prefiriendo nube para claves nuevas
+      const mergeObjKeys = ['storyProgress','challengeProgress','achievements',
+                            'selectedSuper','seenSuper2','pwupUnlocked','pwupShards'];
+      mergeObjKeys.forEach(k => {
+        merged[k] = { ...(cloud[k]||{}), ...(merged[k]||{}) };
+      });
       if (cloud.onlineRank) {
         const lr = merged.onlineRank || {pts:0};
         const cr = cloud.onlineRank;
         merged.onlineRank = (cr.pts||0) > (lr.pts||0) ? cr : lr;
       }
-      Object.assign(window.sv, merged); // FIX: mutar en lugar de reemplazar, así sigue siendo el mismo objeto que usa el juego
-      if (window.saveSv) window.saveSv();   // persiste en localStorage
+      Object.assign(window.sv, merged);
+      if (window.saveSv) window.saveSv();
       if (window.refreshUI) window.refreshUI();
     }
     _fbSetStatus('☁ Sincronizado', '#00d4ff');
@@ -3303,9 +3323,9 @@ const ENEMY_DEFS=[
   // Nota: si Fernando sube arte propio para estos 3, basta con reemplazar el campo img/sprites.
   {name:'Unicornios',col:'#dd99ff',img:null,sprites:mkSprites(null),super:'Fiesta Salvaje',superFn:'eSuperUnicornios'}, // S1E8 "The Unicorns Have Got to Go"
   {name:'Bromista Maestro',col:'#999999',img:null,sprites:mkSprites(null),super:'Llamada del 82',superFn:'eSuperBromista'}, // S1E9 "Prank Callers"
-  {name:'Destructor de Mundos',col:'#dd2200',hp:8,dmgBoost:2,img:'https://static.wikia.nocookie.net/theregularshow/images/f/f9/Destroyer_of_the_worlds.png/revision/latest?cb=20160108021537',sprites:mkSprites('https://static.wikia.nocookie.net/theregularshow/images/f/f9/Destroyer_of_the_worlds.png/revision/latest?cb=20160108021537'),super:'Rayo Óctuple',superFn:'eSuperDestructor'}, // S1E2 "Just Set Up the Chairs" — JEFE FINAL, 8 HP + daño reforzado
-  {name:'Frijol de Cafe',col:'#6f4e37',img:null,sprites:mkSprites(null),super:'Sobrecarga de Cafeína',superFn:'eSuperFrijol'}, // S1E3 "Caffeinated Concert Tickets"
-  {name:'Klorgbane',col:'#8b0000',hp:9,dmgBoost:3,img:null,sprites:mkSprites(null),super:'Ira de 157 Años',superFn:'eSuperKlorgbane'}, // S3 "Fists of Justice" — némesis personal de Skips, SUPERJEFE, 9 HP + daño reforzado (el rival más duro del juego)
+  {name:'Destructor de Mundos',col:'#dd2200',hp:10,dmgBoost:3,img:'https://chibi.iitranq.co.uk/VGJakSj5T2KC.png',sprites:mkSprites('https://chibi.iitranq.co.uk/VGJakSj5T2KC.png'),super:'Rayo Óctuple',superFn:'eSuperDestructor',rageRate:1.5,blockChance:0.1}, // JEFE FINAL — 10 HP, daño+3, rabia rápida
+  {name:'Frijol de Cafe',col:'#6f4e37',img:'https://chibi.iitranq.co.uk/538zFxKMGXOi.png',sprites:mkSprites('https://chibi.iitranq.co.uk/538zFxKMGXOi.png'),super:'Sobrecarga de Cafeína',superFn:'eSuperFrijol'}, // S1E3 "Caffeinated Concert Tickets"
+  {name:'Klorgbane',col:'#8b0000',hp:11,dmgBoost:4,img:null,sprites:mkSprites(null),super:'Ira de 157 Años',superFn:'eSuperKlorgbane',rageRate:2,blockChance:0.05}, // SUPERJEFE — 11 HP, daño+4, rabia muy rápida
   {name:'Chong',col:'#cc2222',img:null,sprites:mkSprites(null),super:'Espejismo Brutal',superFn:'eSuperChong'}, // S3E1 "Stick Hockey" — campeón invicto del torneo clandestino, archirrival de Benson
   {name:'Oso de la Muerte',col:'#5c3a1e',img:null,sprites:mkSprites(null),super:'Zarpazo Mortal',superFn:'eSuperOsoMuerte'}, // S3E35 "Death Bear" — leyenda urbana del zoológico abandonado, real después de todo
 ];
@@ -4134,6 +4154,7 @@ function _spawnTeamFighters(keys,side){
 class Fighter{
   constructor(key,defObj,x,y,side,maxHpOverride,statBoost){
     this.key=key;this.name=defObj.name;this.nameEs=defObj.nameEs||null;this.col=defObj.col;
+    this._def=defObj; // referencia al def para acceder a rageRate, blockChance, etc.
     // Super activo: si el personaje tiene 2do super desbloqueado (nivel alto) y el jugador lo eligió,
     // se usa ese en vez del super 1. Solo aplica al equipo del jugador (side 'l'); los rivales/IA
     // siempre usan su super definido normalmente.
@@ -4237,7 +4258,10 @@ class Fighter{
   takeDmg(d,ignoreArmor=false){
     if(!this.alive)return;if(this.armor>0&&!ignoreArmor){this.armor--;this._shieldBrokenTimer=26;spawnFloat('ARMADURA!',this.x+this.w/2,this.y-10,'#aaaaaa');return;}
     // Bonus de RANGO+NIVEL: reduce el daño recibido según el % de defensa del propio personaje (tope 50%)
-    if(this.key&&CHARS[this.key]){const bonusKey=this._copiedKey||this.key;const defBonus=Math.min(.5,roleBonusParts(bonusKey).def);if(defBonus>0)d=Math.max(1,Math.round(d*(1-defBonus)));}
+    if(this.key&&CHARS[this.key]){const bonusKey=this._copiedKey||this.key;let defBonus=Math.min(.5,roleBonusParts(bonusKey).def);
+      // _defDebuff: -50% defensa aplicado por Rayo Óctuple del Destructor (anula la mitad de la defensa)
+      if(this._defDebuff>0){defBonus=Math.max(0,defBonus-0.5);this._defDebuff--;}
+      if(defBonus>0)d=Math.max(1,Math.round(d*(1-defBonus)));}
     const _prev=this.hp;this.hp=Math.max(0,this.hp-d);const _actual=_prev-this.hp;
     if(_actual>0){if(this.side==='r')bStats.dmg+=_actual;else bStats.recv+=_actual;sfxHit();}
     this.hitFlash=16;this._hurtTimer=22;this.recoilX=this.side==='r'?4:-4;spawnFloat(`-${d}`,this.x+this.w/2,this.y-8,'#ff4444');spark(this.x+this.w/2,this.y+this.h/2,this.col,6);
@@ -4613,7 +4637,13 @@ function activeE(){return teamE.find(j=>j.alive)||null;}
 function addRage(side,amt){
   const boost=sv.lR>=2?1.6:1;
   if(side==='j')rageJ=Math.min(100,rageJ+(leaderBuffActive.key==='benson'?amt*1.3:amt)*boost);
-  else rageE=Math.min(100,rageE+amt);updHUD();updRageBtn();
+  else{
+    // rageRate: multiplicador de rabia del jefe (Destructor 1.5x, Klorgbane 2x)
+    const eLeader=teamE.find(t=>t.alive);
+    const rateBoost=(eLeader&&eLeader._def&&eLeader._def.rageRate)||1;
+    rageE=Math.min(100,rageE+amt*rateBoost);
+  }
+  updHUD();updRageBtn();
 }
 function addCombo(){
   comboTimer=90;comboCount++;sfxCombo(comboCount);
@@ -4811,7 +4841,21 @@ function onPointerDown(e){
   if(wallSide&&ballIsMine){touchStart.targetType='wall';ball.charge=0;charging=true;chargeLevel=0;swipeArrow={active:true,sx:x,sy:y,ex:x,ey:y};clearInterval(holdChargeTimer);holdChargeTimer=setInterval(()=>{if(!charging||chargeLevel>=MAX_CHARGE)return;chargeLevel++;ball.charge=chargeLevel;_evilBallSelfDamage(chargeLevel,ball.owner);},360);return;}
   if(inOppHalf&&ballIsMine){const vivos=oppTeam.filter(j=>j.alive);if(vivos.length){touchStart.targetType='enemy';ball.charge=0;charging=true;chargeLevel=0;swipeArrow={active:true,sx:pos.x+pos.w/2,sy:pos.y+pos.h/2,ex:x,ey:y};clearInterval(holdChargeTimer);holdChargeTimer=setInterval(()=>{if(!charging||chargeLevel>=MAX_CHARGE)return;chargeLevel++;ball.charge=chargeLevel;_evilBallSelfDamage(chargeLevel,ball.owner);},360);return;}}
   const rage=myTeam===teamJ?rageJ:rageE;
-  if(rage>=100){superHoldProgress=0;clearInterval(superHoldTimer);superHoldTimer=setInterval(()=>{superHoldProgress=Math.min(1,superHoldProgress+.05);if(superHoldProgress>=1){clearInterval(superHoldTimer);myTeam===teamJ?doSuper():doSuperJ2();}},40);}
+  if(rage>=100){
+    // Buscar si tocó directamente a un aliado vivo — ese personaje ejecuta su super
+    const touchedAlly=hitFighter(myTeam.filter(j=>j.alive),x,y);
+    const superHero=touchedAlly||null; // null = usar activeJ (líder) como fallback
+    window._superHoldTarget=superHero||activeJ();
+    superHoldProgress=0;clearInterval(superHoldTimer);
+    superHoldTimer=setInterval(()=>{
+      superHoldProgress=Math.min(1,superHoldProgress+.05);
+      if(superHoldProgress>=1){
+        clearInterval(superHoldTimer);
+        if(myTeam===teamJ)doSuperWithHero(superHero);
+        else doSuperJ2WithHero(superHero);
+      }
+    },40);
+  }
 }
 function onPointerMove(e){
   e.preventDefault();if(!active)return;
@@ -5262,7 +5306,29 @@ function doCounter(){
 cv.addEventListener('mousedown',onPointerDown);cv.addEventListener('mousemove',onPointerMove);cv.addEventListener('mouseup',onPointerUp);
 cv.addEventListener('touchstart',onPointerDown,{passive:false});cv.addEventListener('touchmove',onPointerMove,{passive:false});cv.addEventListener('touchend',onPointerUp,{passive:false});
 
-function doSuper(){if(rageJ<100||ball.inFlight)return;const hero=activeJ();if(!hero||(hero._throwCooldown||0)>0)return;rageJ=0;updHUD();updRageBtn();hero._superTimer=45;msg('¡SUPER DE '+(hero.nameEs&&_lang==="es"?hero.nameEs:hero.name).toUpperCase()+'!');shakeF=18;shakeA=9;const fn=hero.superFn;if(fn&&window[fn])window[fn](hero);else{const ve=teamE.filter(j=>j.alive);if(ve.length){ve[0].takeDmg(3);spawnFloat('SUPER!',ve[0].x,ve[0].y-20,'#cc44ff');}}if(hero.superFn){const sn=hero.superFn.replace('super','').replace('eSuper','');if(!chalSession.uniqueSupers.has(sn)){chalSession.uniqueSupers.add(sn);chalSession.supersUsed.push(sn);}}updHUD();checkWin();}
+function doSuper(){doSuperWithHero(null);}
+function doSuperWithHero(heroOverride){
+  if(rageJ<100||ball.inFlight)return;
+  const hero=heroOverride||activeJ();
+  if(!hero||(hero._throwCooldown||0)>0)return;
+  rageJ=0;updHUD();updRageBtn();hero._superTimer=45;
+  msg('¡SUPER DE '+(hero.nameEs&&_lang==='es'?hero.nameEs:hero.name).toUpperCase()+'!');
+  shakeF=18;shakeA=9;
+  const fn=hero.superFn;if(fn&&window[fn])window[fn](hero);
+  else{const ve=teamE.filter(j=>j.alive);if(ve.length){ve[0].takeDmg(3);spawnFloat('SUPER!',ve[0].x,ve[0].y-20,'#cc44ff');}}
+  if(hero.superFn){const sn=hero.superFn.replace('super','').replace('eSuper','');if(!chalSession.uniqueSupers.has(sn)){chalSession.uniqueSupers.add(sn);chalSession.supersUsed.push(sn);}}
+  updHUD();checkWin();
+}
+function doSuperJ2WithHero(heroOverride){
+  if(rageE<100||ball.inFlight)return;
+  const hero=heroOverride||teamE.find(j=>j.alive);if(!hero)return;
+  rageE=0;updHUD();hero._superTimer=45;
+  msg('¡SUPER DE '+(hero.nameEs&&_lang==='es'?hero.nameEs:hero.name).toUpperCase()+'!');
+  shakeF=18;shakeA=9;
+  const fn=hero.superFn;if(fn&&window[fn])window[fn](hero);
+  else{const vj=teamJ.filter(j=>j.alive);if(vj.length){vj[0].takeDmg(3);spawnFloat('SUPER!',vj[0].x,vj[0].y-20,'#cc44ff');}}
+  updHUD();checkWin();
+}
 window.superMordecai=function(h){const ve=teamE.filter(j=>j.alive);explosion(W/2,H/2);spawnFloat('MORDO BLAST!',W/2,80,'#00d4ff');ve.forEach(e=>{e.takeDmg(2);spark(e.x+e.w/2,e.y,e.col,8);});if(leaderBuffActive.key==='mordecai')ve.forEach(e=>e.takeDmg(1));};
 // SUPER 2 (desbloqueado en nivel alto): golpe finisher al rival con menos HP + carga rabia extra
 window.superMordecai2=function(h){const ve=teamE.filter(j=>j.alive);if(!ve.length)return;const tgt=ve.reduce((a,b)=>a.hp<b.hp?a:b);spawnFloat('SKY STRIKE!',tgt.x+tgt.w/2,tgt.y-20,'#00eaff');tgt.takeDmg(3,true);spark(tgt.x+tgt.w/2,tgt.y+tgt.h/2,'#00eaff',10);addRage('j',10);};
@@ -5378,16 +5444,95 @@ function eSuperChong(e){ // Crea "espejismos" de sí mismo y golpea a dos rivale
 function eSuperOsoMuerte(e){ // Juggernaut: aguanta todo y da un zarpazo brutal a quien tenga menos HP, como en el episodio
   const vj=teamJ.filter(j=>j.alive);if(!vj.length)return;const tgt=vj.reduce((a,b)=>a.hp<b.hp?a:b);tgt.takeDmg(4,true);spawnFloat('¡ZARPAZO MORTAL!',tgt.x,tgt.y-20,'#5c3a1e');
 }
-function eSuperDestructor(e){ // JEFE FINAL: dispara un rayo de fuego de sus ojos que golpea a TODO el equipo rival, ignorando armadura
+function eSuperDestructor(e){
   const vj=teamJ.filter(j=>j.alive);if(!vj.length)return;
-  vj.forEach(t=>{t.takeDmg(2,true);spark(t.x+t.w/2,t.y+t.h/2,'#dd2200',10);});
-  spawnFloat('¡RAYO ÓCTUPLE!',W/2,60,'#dd2200');explosion(W/2,H/2);shakeF=20;shakeA=10;
+  spawnFloat('⚡ RAYO ÓCTUPLE ⚡',W/2,40,'#dd2200');
+  shakeF=30;shakeA=14;
+
+  // Rayos visuales: uno a cada rival + extras decorativos
+  window._destructorRays=[];
+  const ex=e.x+e.w/2, ey=e.y+e.h/3;
+  vj.forEach(t=>{
+    window._destructorRays.push({x1:ex,y1:ey,x2:t.x+t.w/2,y2:t.y+t.h/2,life:28,col:'#ff4400'});
+  });
+  for(let i=0;i<4;i++){
+    window._destructorRays.push({x1:ex,y1:ey,x2:Math.random()*W,y2:H,life:22,col:'#ff8800',thin:true});
+  }
+
+  // Elegir víctima del instakill: el que tiene más HP (más amenazante)
+  const victim=vj.reduce((a,b)=>a.hp>b.hp?a:b);
+  const others=vj.filter(t=>t!==victim);
+
+  setTimeout(()=>{
+    // INSTAKILL al objetivo principal
+    if(victim.alive){
+      victim.takeDmg(999,true); // ignora armadura
+      spark(victim.x+victim.w/2,victim.y+victim.h/2,'#dd2200',20);
+      explosion(victim.x+victim.w/2,victim.y+victim.h/2);
+      spawnFloat('💀 INSTAKILL',victim.x,victim.y-20,'#ff0000');
+      updHUD();checkWin();
+    }
+    // -50% defensa al resto (armor negativo, reduciendo dmgReduce futuro)
+    others.forEach(t=>{
+      if(!t.alive)return;
+      t._defDebuff=(t._defDebuff||0)+2; // 2 turnos de debuff
+      spawnFloat('🔻 -50% DEF',t.x,t.y-20,'#ff8800');
+      spark(t.x+t.w/2,t.y+t.h/2,'#ff8800',8);
+    });
+    updHUD();checkWin();
+  },300);
 }
-function eSuperKlorgbane(e){ // SUPERJEFE: 157 años de ira acumulada descargados en un solo golpe devastador
+
+// Hook en drawScene para dibujar los rayos del Destructor
+function _drawDestructorRays(c){
+  if(!window._destructorRays||!window._destructorRays.length)return;
+  window._destructorRays=window._destructorRays.filter(r=>r.life>0);
+  window._destructorRays.forEach(r=>{
+    c.save();
+    c.globalAlpha=Math.min(1,r.life/10);
+    c.strokeStyle=r.col;
+    c.lineWidth=r.thin?2:5;
+    c.shadowColor=r.col;c.shadowBlur=r.thin?8:20;
+    c.beginPath();c.moveTo(r.x1,r.y1);c.lineTo(r.x2,r.y2);c.stroke();
+    // Borde brillante interior
+    if(!r.thin){c.strokeStyle='#ffe600';c.lineWidth=1.5;c.globalAlpha*=0.7;c.beginPath();c.moveTo(r.x1,r.y1);c.lineTo(r.x2,r.y2);c.stroke();}
+    c.restore();
+    r.life--;
+  });
+}
+
+function eSuperKlorgbane(e){
+  // SUPERJEFE: Ira de 157 Años — golpe devastador al rival con más HP
+  // + daño secundario a todos los demás + freeze del líder rival
   const vj=teamJ.filter(j=>j.alive);if(!vj.length)return;
-  const tgt=vj.reduce((a,b)=>a.hp<b.hp?a:b);
-  tgt.takeDmg(5,true);spark(tgt.x+tgt.w/2,tgt.y+tgt.h/2,'#8b0000',22);
-  spawnFloat('¡IRA DE 157 AÑOS!',tgt.x,tgt.y-24,'#8b0000');shakeF=24;shakeA=12;
+  spawnFloat('💀 IRA DE 157 AÑOS 💀',W/2,40,'#8b0000');
+  shakeF=32;shakeA=16;
+
+  // Golpe principal al de más HP (5 dmg, ignora armadura)
+  const strongest=vj.reduce((a,b)=>a.hp>b.hp?a:b);
+  setTimeout(()=>{
+    if(!strongest.alive)return;
+    strongest.takeDmg(5,true);
+    spark(strongest.x+strongest.w/2,strongest.y+strongest.h/2,'#8b0000',24);
+    explosion(strongest.x+strongest.w/2,strongest.y+strongest.h/2);
+    updHUD();checkWin();
+  },200);
+
+  // Daño secundario al resto (2 dmg)
+  vj.filter(t=>t!==strongest).forEach((t,i)=>{
+    setTimeout(()=>{
+      if(!t.alive)return;
+      t.takeDmg(2,true);
+      spark(t.x+t.w/2,t.y+t.h/2,'#cc0000',12);
+      updHUD();checkWin();
+    },500+i*180);
+  });
+
+  // Freeze al líder rival si sigue vivo
+  setTimeout(()=>{
+    const leader=vj.find(t=>t.alive&&t.key===leaderKey)||vj.find(t=>t.alive);
+    if(leader){leader.frozen=3;spawnFloat('¡CONGELADO!',leader.x,leader.y-24,'#8b0000');}
+  },800);
 }
 function eSuperUnicornios(e){ // "Fiesta Salvaje": la manada arrastra a todo el equipo rival, como en la carrera de eliminación
   const vj=teamJ.filter(j=>j.alive);if(!vj.length)return;
@@ -7434,7 +7579,7 @@ const STORY_SAGAS={
          reward:{coins:80,text:'🎓 +80 🪙 — "Primer Partido"'},
          unlockChar:null},
        ]},
-      {id:'arc1',name:'BOLETOS CON CAFEÍNA',icon:'☕',img:null,
+      {id:'arc1',name:'BOLETOS CON CAFEÍNA',icon:'☕',img:'https://chibi.iitranq.co.uk/hV0x0HgxiTLM.jpg',
        desc:'Un trato con un gigante frijol de café (y su traductor) para conseguir boletos VIP sale terriblemente mal. (S1E3 "Caffeinated Concert Tickets")',
        chapters:[
         {id:'p1a',num:1,name:'TRATO CAFEINADO',
@@ -7824,6 +7969,170 @@ const STORY_SAGAS={
   }
 };
 
+// ═══════════════════════════════════════════════════════════
+// SAGAS DE EVENTOS — temporadas especiales con recompensas únicas
+// ═══════════════════════════════════════════════════════════
+const EVENT_SAGAS={
+  navidad:{
+    id:'navidad',label:'NAVIDAD EN EL PARQUE',color:'#ff4444',bgColor:'#0a0010',
+    icon:'🎄',active:true,
+    intro:'La temporada navideña llega al Parque... pero alguien decidió que los villanos también merecen celebrar.',
+    arcs:[
+      {id:'ev_nav_arc1',name:'¡FRÍO ENEMIGO!',icon:'❄️',img:null,
+       desc:'Una tormenta de nieve mágica congela el Parque. Alguien tiene que pararla.',
+       chapters:[
+        {id:'ev_n1a',num:1,name:'NEVADA EN EL PARQUE',
+         bg:'park',enemyKey:'mordecai',enemyFromChars:true,enemyCount:1,enemyLevel:2,
+         dialogColor:'#88ccff',
+         lines:[
+           {speaker:'RIGBY',col:'#ff8800',text:'¿Quién pidió esta nevada? ¡Hace más frío que el freezer de Benson!'},
+           {speaker:'MORDECAI',col:'#00d4ff',text:'Yo no fui. Aunque... esto huele a magia.'},
+           {speaker:'BENSON',col:'#cc4400',text:'¡No me importa quién fue! ¡Limpien esa nieve del campo AHORA!'},
+         ],
+         reward:{coins:120,text:'❄️ +120 🪙 — "Primera Nevada"'},unlockChar:null},
+        {id:'ev_n1b',num:2,name:'BATALLA DE NIEVE',
+         bg:'park',enemyKey:'muscleman',enemyFromChars:true,enemyCount:2,enemyLevel:4,isBoss:true,
+         dialogColor:'#88ccff',
+         lines:[
+           {speaker:'MUSCLE MAN',col:'#88ff44',text:'¡MI NOVIA HIZO ESTA NEVADA MÁGICA PARA MÍ! ¡Nadie toca mi glaciar romántico!'},
+           {speaker:'MORDECAI',col:'#00d4ff',text:'Huh. Claro. Por supuesto fue eso.'},
+           {speaker:'RIGBY',col:'#ff8800',text:'¿En serio? ¿Una NEVADA para una CITA? Eso es... en realidad bastante épico.'},
+         ],
+         reward:{coins:200,text:'🎄 +200 🪙 — "Batalla Navideña"',tickets:1},unlockChar:null},
+       ]},
+      {id:'ev_nav_arc2',name:'EL REGALO DE POPS',icon:'🎁',img:null,isBossArc:true,
+       desc:'Pops escondió un regalo muy especial. Quienquiera que lo encuentre primero se lo queda... incluyendo los villanos.',
+       chapters:[
+        {id:'ev_n2a',num:1,name:'BÚSQUEDA DEL REGALO',
+         bg:'house',enemyKey:'chong',enemyCount:1,enemyLevel:5,
+         dialogColor:'#ff4444',
+         lines:[
+           {speaker:'POPS',col:'#ffaacc',text:'¡Ho ho ho! He escondido un obsequio muy especial. El primero en encontrarlo se lo merece todo.'},
+           {speaker:'MORDECAI',col:'#00d4ff',text:'¿Qué tipo de regalo, Pops?'},
+           {speaker:'POPS',col:'#ffaacc',text:'¡Es algo verdaderamente redondo y extraordinario! Con mi cara, de hecho.'},
+           {speaker:'RIGBY',col:'#ff8800',text:'Una bola con tu cara. Estamos dentro.'},
+         ],
+         reward:{coins:250,text:'🎁 +250 🪙 — "La Búsqueda"'},unlockChar:null},
+        {id:'ev_n2b',num:2,name:'EL REGALO DE POPS',
+         bg:'house',enemyKey:'destructor de mundos',enemyCount:1,enemyLevel:7,isBoss:true,
+         dialogColor:'#ffaacc',
+         lines:[
+           {speaker:'DESTRUCTOR DE MUNDOS',col:'#dd2200',text:'¡ESA ESFERA BRILLANTE Y FESTIVA SERÁ MÍA! ¡La usaré para destruir el 2025!'},
+           {speaker:'POPS',col:'#ffaacc',text:'Oh my... Eso no suena nada agradable.'},
+           {speaker:'MORDECAI',col:'#00d4ff',text:'Por la Cabeza de Pops. Punto.'},
+           {speaker:'RIGBY',col:'#ff8800',text:'¡Vamos a recuperar esa bola!'},
+         ],
+         reward:{coins:400,text:'👑 +400 🪙 — "Cabeza de Pops" desbloqueada',tickets:2,unlockBall:'popshead'},unlockChar:null},
+       ]},
+    ]
+  },
+  halloween:{
+    id:'halloween',label:'CUENTOS DE TERROR DEL PARQUE',color:'#ff8800',bgColor:'#0a0005',
+    icon:'🎃',active:true,
+    intro:'Noche de Brujas en el Parque. Cada año trae sus propios horrores, y este año no es la excepción.',
+    arcs:[
+      {id:'ev_hal_arc1',name:'NOCHE DE DISFRACES',icon:'👻',img:null,
+       desc:'Mordecai y Rigby se disfrazan para el Spooktacular Smackdown anual del Parque.',
+       chapters:[
+        {id:'ev_h1a',num:1,name:'¡QUE EMPIECE EL TERROR!',
+         bg:'night',enemyKey:'rigby',enemyFromChars:true,enemyCount:1,enemyLevel:3,
+         dialogColor:'#ff8800',
+         lines:[
+           {speaker:'RIGBY',col:'#ff8800',text:'Me disfracé de mí mismo pero más aterrador. ¿Qué tal?'},
+           {speaker:'MORDECAI',col:'#00d4ff',text:'...Eso es exactamente tu cara normal, viejo.'},
+           {speaker:'RIGBY',col:'#ff8800',text:'¡EXACTO! ¡ATERRADOR!'},
+         ],
+         reward:{coins:130,text:'🎃 +130 🪙 — "Noche de Terror"'},unlockChar:null},
+        {id:'ev_h1b',num:2,name:'EL THRILLER DEL PARQUE',
+         bg:'night',enemyKey:'oso de la muerte',enemyCount:2,enemyLevel:5,isBoss:true,
+         dialogColor:'#7a2a8a',
+         lines:[
+           {speaker:'MORDECAI',col:'#00d4ff',text:'Eso... eso no es un disfraz. Eso ES el Oso de la Muerte.'},
+           {speaker:'RIGBY',col:'#ff8800',text:'¿Por qué seguimos viniendo aquí de noche?'},
+           {speaker:'MORDECAI',col:'#00d4ff',text:'Esta vez no huimos. Esta vez jugamos Grudgeball.'},
+         ],
+         reward:{coins:180,text:'🎃 +180 🪙 — "Thriller Night"'},unlockChar:null},
+       ]},
+      {id:'ev_hal_arc2',name:'THRILLER BALL',icon:'🧟',img:null,isBossArc:true,
+       desc:'Una pelota maldita aparece en el campo. Se dice que se transforma cuando la cargas al máximo.',
+       chapters:[
+        {id:'ev_h2a',num:1,name:'LA PELOTA MALDITA',
+         bg:'night',enemyKey:'klorgbane',enemyCount:1,enemyLevel:6,
+         dialogColor:'#7a2a8a',
+         lines:[
+           {speaker:'BENSON',col:'#cc4400',text:'¿De dónde salió esa pelota? Tiene... ojos. LES JURO QUE TIENE OJOS.'},
+           {speaker:'MORDECAI',col:'#00d4ff',text:'Técnicamente todos los balones tienen cara—'},
+           {speaker:'BENSON',col:'#cc4400',text:'¡ESTA SE MUEVE SOLA!'},
+           {speaker:'RIGBY',col:'#ff8800',text:'Okay eso sí es nuevo.'},
+         ],
+         reward:{coins:260,text:'🧟 +260 🪙 — "Pelota Maldita"'},unlockChar:null},
+        {id:'ev_h2b',num:2,name:'THRILLER BALL DESPERTÓ',
+         bg:'night',enemyKey:'destructor de mundos',enemyCount:1,enemyLevel:8,isBoss:true,
+         dialogColor:'#8aff44',
+         lines:[
+           {speaker:'DESTRUCTOR DE MUNDOS',col:'#dd2200',text:'¡ESA ABOMINACIÓN ZOMBI DE PELOTA ME PERTENECE! ¡Con ella destruiré el Parque!'},
+           {speaker:'RIGBY',col:'#ff8800',text:'Espera — ¿hay algo que NO quiera destruir?'},
+           {speaker:'MORDECAI',col:'#00d4ff',text:'Ganamos esto y nos quedamos con la Thriller Ball.'},
+           {speaker:'POPS',col:'#ffaacc',text:'¡Mucho ánimo, queridos! ¡Aunque esa pelota me parece un poco intimidante!'},
+         ],
+         reward:{coins:450,text:'🧟 +450 🪙 — "Thriller Ball" desbloqueada',tickets:2,unlockBall:'thriller_ball'},unlockChar:null},
+       ]},
+    ]
+  },
+  cintasperdidas:{
+    id:'cintasperdidas',label:'LAS CINTAS PERDIDAS',color:'#ffee00',bgColor:'#0a0a00',
+    icon:'📼',active:true,
+    intro:'En el sótano de la Casa del Árbol hay una caja de VHS sin etiquetar. Cada cinta es un capítulo que nunca llegó a emitirse.',
+    arcs:[
+      {id:'ev_cin_arc1',name:'CINTA #1: EL TORNEO SECRETO',icon:'📼',img:null,
+       desc:'Un torneo de Grudgeball clandestino que Benson intentó enterrar en los archivos.',
+       chapters:[
+        {id:'ev_c1a',num:1,name:'ENCONTRAMOS LA CINTA',
+         bg:'house',enemyKey:'benson',enemyFromChars:true,enemyCount:1,enemyLevel:3,
+         dialogColor:'#ffee00',
+         lines:[
+           {speaker:'RIGBY',col:'#ff8800',text:'Oye, encontré una cinta en el sótano. Dice "NO REPRODUCIR — BENSON".'},
+           {speaker:'MORDECAI',col:'#00d4ff',text:'Eso es exactamente lo que hay que reproducir.'},
+           {speaker:'BENSON',col:'#cc4400',text:'¡DEVUÉLVANME ESA CINTA AHORA MISMO!'},
+           {speaker:'RIGBY',col:'#ff8800',text:'Primero gánala en la cancha.'},
+         ],
+         reward:{coins:150,text:'📼 +150 🪙 — "Cinta Encontrada"'},unlockChar:null},
+        {id:'ev_c1b',num:2,name:'EL TORNEO ENTERRADO',
+         bg:'gym',enemyKey:'chong',enemyCount:2,enemyLevel:5,isBoss:true,
+         dialogColor:'#ffee00',
+         lines:[
+           {speaker:'BENSON',col:'#cc4400',text:'En esa cinta está grabado el único torneo que perdí en mi vida. ¡Nadie puede verlo!'},
+           {speaker:'CHONG',col:'#cc2222',text:'Ah, Benson. Aún recuerdo ese partido. Fue glorioso para mí.'},
+           {speaker:'MORDECAI',col:'#00d4ff',text:'Espera. ¿Chong ganó a BENSON? Esto hay que verlo.'},
+         ],
+         reward:{coins:320,text:'📼 +320 🪙 +2🎫 — "Cinta Revelada"',tickets:2},unlockChar:null},
+       ]},
+      {id:'ev_cin_arc2',name:'CINTA #2: ANTES DEL PARQUE',icon:'🎬',img:null,
+       desc:'Una grabación de cuando Mordecai y Rigby llegaron por primera vez. No todo lo de esa época quedó enterrado.',
+       chapters:[
+        {id:'ev_c2a',num:1,name:'EL PRIMER DÍA',
+         bg:'park',enemyKey:'muscleman',enemyFromChars:true,enemyCount:1,enemyLevel:2,
+         dialogColor:'#aaaaaa',
+         lines:[
+           {speaker:'MORDECAI',col:'#00d4ff',text:'Primer día en el Parque. Primera tarea: cortar el césped.'},
+           {speaker:'RIGBY',col:'#ff8800',text:'Mucho puede salir mal. Todo saldrá mal.'},
+           {speaker:'MUSCLE MAN',col:'#88ff44',text:'¡Bienvenidos, rookies! Aquí quien pierde en Grudgeball corta el césped del doble!'},
+         ],
+         reward:{coins:140,text:'🎬 +140 🪙 — "Primer Día"'},unlockChar:null},
+        {id:'ev_c2b',num:2,name:'LA APUESTA ORIGINAL',
+         bg:'park',enemyKey:'bromista maestro',enemyCount:2,enemyLevel:6,isBoss:true,
+         dialogColor:'#999999',
+         lines:[
+           {speaker:'BROMISTA MAESTRO',col:'#999999',text:'Los nuevos creen que pueden ganar. Una apuesta: si ganan, la cinta es suya. Si pierden, trabajan gratis un mes.'},
+           {speaker:'MORDECAI',col:'#00d4ff',text:'¿Un mes gratis? Eso es básicamente lo mismo que ahora.'},
+           {speaker:'RIGBY',col:'#ff8800',text:'¿Sin paga? Eso ya es diferente. Acepto el reto.'},
+         ],
+         reward:{coins:380,text:'📼 +380 🪙 +2🎫 — "La Apuesta"',tickets:2},unlockChar:null},
+       ]},
+    ]
+  },
+};
+
 // State helpers
 // ── State helpers (Saga → Arco → Capítulo) ──────────────────
 function storyChapDone(sagaId,chapId){return sv.storyProgress&&sv.storyProgress[sagaId+'_'+chapId];}
@@ -8003,6 +8312,31 @@ function renderDialogLine(chap){
   $$('dialogSpeaker').textContent=line.speaker;$$('dialogSpeaker').style.color=line.col;
   $$('dialogText').style.opacity='0';
   setTimeout(()=>{const dt=$$('dialogText');if(dt){dt.textContent=line.text;dt.style.opacity='1';dt.style.transition='opacity .2s';}},80);
+
+  // Mostrar imagen del speaker si es un personaje conocido (jugador o enemigo)
+  const eArea=$$('dialogEnemyArea');
+  if(eArea&&line.speaker){
+    const spkLower=line.speaker.toLowerCase();
+    // Buscar en CHARS por nombre
+    const charKey=Object.keys(CHARS).find(k=>CHARS[k].name.toLowerCase()===spkLower||(CHARS[k].nameEs||'').toLowerCase()===spkLower);
+    if(charKey){
+      const cd=CHARS[charKey];
+      // Elegir sprite según emoción implícita en el texto
+      const txt=(line.text||'').toLowerCase();
+      const isAngry=txt.includes('!')||txt.includes('rabia')||txt.includes('grr')||txt.includes('maldito');
+      const isScared=txt.includes('?')||txt.includes('no...')||txt.includes('espera')||txt.includes('imposible');
+      let spriteSrc=cd.img;
+      if(isAngry&&cd.sprites&&cd.sprites.super)spriteSrc=cd.sprites.super;
+      else if(isScared&&cd.sprites&&cd.sprites.hurt)spriteSrc=cd.sprites.hurt;
+      eArea.innerHTML=`<img src="${spriteSrc||cd.icon}" style="width:90px;height:90px;object-fit:contain;filter:drop-shadow(0 0 18px ${line.col||chap.dialogColor});animation:dialogEnemyIn .3s cubic-bezier(.17,.67,.52,1.5);"><div style="font-size:7px;color:${line.col||chap.dialogColor};margin-top:6px;text-shadow:0 0 8px ${line.col||chap.dialogColor};">${line.speaker.toUpperCase()}</div>`;
+      eArea.style.display='block';
+    } else {
+      // Es el enemigo del capítulo — mantener el sprite ya cargado, solo actualizar glow
+      const imgs=eArea.querySelectorAll('img');
+      imgs.forEach(img=>img.style.filter=`drop-shadow(0 0 18px ${line.col||chap.dialogColor})`);
+    }
+  }
+
   // Dots
   const dots=$$('dialogDots');if(dots){dots.innerHTML='';chap.lines.forEach((_,i)=>{const d=document.createElement('div');d.style.cssText=`width:7px;height:7px;border-radius:50%;background:${i===_dialogIdx?chap.dialogColor:'#222'};transition:background .2s;`;dots.appendChild(d);});}
   // Last line button changes to COMBATIR
@@ -8146,11 +8480,14 @@ function drawScene(){
   [...teamJ,...teamE].forEach(f=>f.draw(ctx));
   if(skipsShield){ctx.save();ctx.strokeStyle='rgba(187,136,255,.45)';ctx.lineWidth=2;ctx.setLineDash([6,5]);ctx.shadowColor='#bb88ff';ctx.shadowBlur=12;ctx.beginPath();ctx.arc(W/4,H/2,H/2-15,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);ctx.restore();}
   drawBall();
+  _drawDestructorRays(ctx);
   ctx.save();floats.forEach(f=>{ctx.globalAlpha=Math.min(1,f.life/20);ctx.fillStyle=f.col;ctx.font='bold 8px Press Start 2P,monospace';ctx.textAlign='center';ctx.strokeStyle='rgba(0,0,0,0.8)';ctx.lineWidth=3;ctx.strokeText(f.txt,f.x,f.y);ctx.fillText(f.txt,f.x,f.y);});ctx.globalAlpha=1;ctx.textAlign='left';ctx.restore();
   if(swipeArrow&&swipeArrow.active&&charging){const{sx,sy,ex,ey}=swipeArrow;const adx=ex-sx,ady=ey-sy,alen=Math.sqrt(adx*adx+ady*ady);if(alen>10){ctx.save();const isPass=ex<W/2&&teamJ.some(j=>j.alive&&j!==ball.owner&&Math.abs(j.x-ex)<60&&Math.abs(j.y-ey)<70);const acol=isPass?'#00d4ff':'#ff4455';ctx.strokeStyle=acol;ctx.lineWidth=2.5+ball.charge*.7;ctx.shadowColor=acol;ctx.shadowBlur=10;ctx.setLineDash([8,5]);ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(ex,ey);ctx.stroke();ctx.setLineDash([]);const ang=Math.atan2(ady,adx);ctx.fillStyle=acol;ctx.beginPath();ctx.moveTo(ex,ey);ctx.lineTo(ex-14*Math.cos(ang-.4),ey-14*Math.sin(ang-.4));ctx.lineTo(ex-14*Math.cos(ang+.4),ey-14*Math.sin(ang+.4));ctx.closePath();ctx.fill();ctx.restore();}}
   
   if(charging&&ball.charge>0&&ball.owner&&ball.owner.alive&&!ball.inFlight){const o=ball.owner,cx2=o.x+o.w/2,cy2=o.y-o.jumpH+o.h/2;ctx.save();ctx.strokeStyle='#ffe600';ctx.lineWidth=4;ctx.shadowColor='#ffe600';ctx.shadowBlur=14;ctx.beginPath();ctx.arc(cx2,cy2,32,-Math.PI/2,-Math.PI/2+Math.PI*2*(ball.charge/MAX_CHARGE));ctx.stroke();ctx.restore();ctx.fillStyle='#ffe600';ctx.font='8px monospace';ctx.textAlign='center';ctx.fillText('⚡'.repeat(ball.charge),cx2,cy2+5);ctx.textAlign='left';}
-  if(superHoldProgress>0&&rageJ>=100){const o=activeJ();if(o){ctx.save();ctx.strokeStyle='#cc44ff';ctx.lineWidth=5;ctx.shadowColor='#cc44ff';ctx.shadowBlur=20;ctx.beginPath();ctx.arc(o.x+o.w/2,o.y-o.jumpH+o.h/2,38,-Math.PI/2,-Math.PI/2+Math.PI*2*superHoldProgress);ctx.stroke();ctx.restore();}}
+  if(superHoldProgress>0&&rageJ>=100){
+    const o=(window._superHoldTarget&&window._superHoldTarget.alive)?window._superHoldTarget:activeJ();
+    if(o){ctx.save();ctx.strokeStyle='#cc44ff';ctx.lineWidth=5;ctx.shadowColor='#cc44ff';ctx.shadowBlur=20;ctx.beginPath();ctx.arc(o.x+o.w/2,o.y-o.jumpH+o.h/2,38,-Math.PI/2,-Math.PI/2+Math.PI*2*superHoldProgress);ctx.stroke();ctx.restore();}}
   if(turnCount<1&&turnJ&&!ball.inFlight){ctx.save();ctx.globalAlpha=.55;ctx.fillStyle='rgba(0,0,0,.8)';ctx.fillRect(W/2-220,H-48,440,32);ctx.fillStyle='#00d4ff';ctx.font='5.5px Press Start 2P,monospace';ctx.textAlign='center';ctx.fillText('TOCA ENEMIGO o MITAD DER. → LANZAR  ·  TOCA ALIADO → PASE  ·  ARRASTRA → MOVER',W/2,H-28);ctx.restore();ctx.textAlign='left';}
   // Hit flash overlay
   if(hitFlash>0){ctx.save();ctx.globalAlpha=hitFlash/8*.35;ctx.fillStyle=hitFlashCol;ctx.fillRect(0,0,W,H);ctx.restore();hitFlash--;}
