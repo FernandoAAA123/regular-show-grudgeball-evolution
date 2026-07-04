@@ -2135,7 +2135,7 @@ function refreshUI(){
   [$$('mCoins'),$$('shCoins')].forEach(e=>{if(e)e.textContent='🪙 '+c+'  🎫 '+t;});
   if($$('chalCoins'))$$('chalCoins').textContent='🪙 '+c+' 🎫 '+t;
   if($$('uF'))$$('uF').textContent=`Nv ${sv.lF} · +${sv.lF-1} daño`;
-  if($$('uV'))$$('uV').textContent=`Nv ${sv.lV} · ${sv.lV<2?3:4} HP`;
+  if($$('uV'))$$('uV').textContent=`Nv ${sv.lV} · ${sv.lV<2?5:6} HP`;
   if($$('uR'))$$('uR').textContent=`Nv ${sv.lR} · ${sv.lR>=2?'+60%':'normal'}`;
   if($$('uB'))$$('uB').textContent=`Nv ${sv.lB} · ${(.8+sv.lB*.4).toFixed(1)}s`;
   if($$('uC'))$$('uC').textContent=`Nv ${sv.lC||1} · ${((sv.lC||1)-1)*20}% + veloz`;
@@ -3303,9 +3303,9 @@ const ENEMY_DEFS=[
   // Nota: si Fernando sube arte propio para estos 3, basta con reemplazar el campo img/sprites.
   {name:'Unicornios',col:'#dd99ff',img:null,sprites:mkSprites(null),super:'Fiesta Salvaje',superFn:'eSuperUnicornios'}, // S1E8 "The Unicorns Have Got to Go"
   {name:'Bromista Maestro',col:'#999999',img:null,sprites:mkSprites(null),super:'Llamada del 82',superFn:'eSuperBromista'}, // S1E9 "Prank Callers"
-  {name:'Destructor de Mundos',col:'#dd2200',img:'https://static.wikia.nocookie.net/theregularshow/images/f/f9/Destroyer_of_the_worlds.png/revision/latest?cb=20160108021537',sprites:mkSprites('https://static.wikia.nocookie.net/theregularshow/images/f/f9/Destroyer_of_the_worlds.png/revision/latest?cb=20160108021537'),super:'Rayo Óctuple',superFn:'eSuperDestructor'}, // S1E2 "Just Set Up the Chairs"
+  {name:'Destructor de Mundos',col:'#dd2200',hp:8,dmgBoost:2,img:'https://static.wikia.nocookie.net/theregularshow/images/f/f9/Destroyer_of_the_worlds.png/revision/latest?cb=20160108021537',sprites:mkSprites('https://static.wikia.nocookie.net/theregularshow/images/f/f9/Destroyer_of_the_worlds.png/revision/latest?cb=20160108021537'),super:'Rayo Óctuple',superFn:'eSuperDestructor'}, // S1E2 "Just Set Up the Chairs" — JEFE FINAL, 8 HP + daño reforzado
   {name:'Frijol de Cafe',col:'#6f4e37',img:null,sprites:mkSprites(null),super:'Sobrecarga de Cafeína',superFn:'eSuperFrijol'}, // S1E3 "Caffeinated Concert Tickets"
-  {name:'Klorgbane',col:'#8b0000',img:null,sprites:mkSprites(null),super:'Ira de 157 Años',superFn:'eSuperKlorgbane'}, // S3 "Fists of Justice" — némesis personal de Skips, superjefe
+  {name:'Klorgbane',col:'#8b0000',hp:9,dmgBoost:3,img:null,sprites:mkSprites(null),super:'Ira de 157 Años',superFn:'eSuperKlorgbane'}, // S3 "Fists of Justice" — némesis personal de Skips, SUPERJEFE, 9 HP + daño reforzado (el rival más duro del juego)
   {name:'Chong',col:'#cc2222',img:null,sprites:mkSprites(null),super:'Espejismo Brutal',superFn:'eSuperChong'}, // S3E1 "Stick Hockey" — campeón invicto del torneo clandestino, archirrival de Benson
   {name:'Oso de la Muerte',col:'#5c3a1e',img:null,sprites:mkSprites(null),super:'Zarpazo Mortal',superFn:'eSuperOsoMuerte'}, // S3E35 "Death Bear" — leyenda urbana del zoológico abandonado, real después de todo
 ];
@@ -4145,7 +4145,7 @@ class Fighter{
     // ── SQUARE dimensions ──
     this.w=60;this.h=60;
     this.side=side;
-    const baseHp=(side==='l'&&sv.lV>=2)?4:3;
+    const baseHp=(side==='l'&&sv.lV>=2)?6:5; // BUFF: HP base 5 (6 con mejora) para batallas más largas — excepción: holo-clones (ver maxHpOverride)
     const maxhp=maxHpOverride||baseHp;this.hp=maxhp;this.maxhp=maxhp;this.alive=true;
     this._statBoost=statBoost||0; // damage bonus for infinite mode scaling
     this.jumpH=0;this.jumpV=0;this.jumping=false;this.hitFlash=0;this.frozen=0;this.poisoned=0;this.armor=0;
@@ -4449,14 +4449,25 @@ function startBattle(){
   if(sv.gameMode==='story'&&sv._storyEnemyKey){
     const eKey=sv._storyEnemyKey,eCount=Math.min(sv._storyEnemyCount||3,3);
     if(sv._storyEnemyFromChars&&CHARS[eKey]){
-      // Rival "amistoso" o narrativo tomado del roster real de personajes (arte y super propios)
-      teamE=[new Fighter(eKey,CHARS[eKey],epos[0][0],epos[0][1],'r')];
+      // Rival "amistoso" o narrativo tomado del roster real de personajes (arte y super propios).
+      // Reutiliza _spawnTeamFighters: si el personaje es "doble" (dualOf, como los holo-clones de
+      // Mordecai y Rigby), esto lo expande automáticamente en sus 2 mitades reales, cada una con
+      // su propia imagen holográfica — antes se creaba un solo Fighter con la ficha combinada,
+      // que terminaba mostrando la imagen genérica en vez de los 2 clones por separado.
+      teamE=_spawnTeamFighters([eKey],'r');
     }else{
+      // En modo historia, si el capítulo pide 2 o 3 enemigos, deben ser TODOS copias del mismo
+      // villano narrado en el diálogo (ej. "3 unicornios"), no un relleno con otros villanos al azar.
       const primary=ENEMY_DEFS.find(e=>e.name.toLowerCase()===eKey)||ENEMY_DEFS[0];
-      const others=ENEMY_DEFS.filter(e=>e!==primary).sort(()=>Math.random()-.5);
-      const pool=[primary,...others].slice(0,eCount);
-      teamE=pool.map((d,i)=>{return new Fighter(d.name.toLowerCase(),d,epos[i][0],epos[i][1],'r');});
+      const pool=Array(eCount).fill(primary);
+      teamE=pool.map((d,i)=>{return new Fighter(d.name.toLowerCase()+'_'+i,d,epos[i][0],epos[i][1],'r',d.hp||undefined,d.dmgBoost||0);});
     }
+    // NIVEL DE DIFICULTAD DEL CAPÍTULO (1=fácil, 10=jefazo, ver STORY_SAGAS/enemyLevel): escala el
+    // HP y el daño de TODO el equipo rival según qué tan avanzada esté la historia. Así los últimos
+    // enemigos son notablemente más duros de vencer que los primeros, aunque compartan el mismo villano.
+    const _lvl=sv._storyEnemyLevel||1;
+    const _extraHp=Math.floor(_lvl/3),_extraDmg=Math.floor(_lvl/4);
+    if(_extraHp>0||_extraDmg>0){teamE.forEach(f=>{f.maxhp+=_extraHp;f.hp+=_extraHp;f._statBoost=(f._statBoost||0)+_extraDmg;});}
     if(sv._storyBgKey){const bi=ARENA_BACKGROUNDS.findIndex(b=>b.id===sv._storyBgKey);currentBgIndex=bi>=0?bi:0;}
     else currentBgIndex=Math.floor(Math.random()*ARENA_BACKGROUNDS.length);
     currentBgImg=null;currentFloorImg=null;
@@ -5367,6 +5378,33 @@ function eSuperChong(e){ // Crea "espejismos" de sí mismo y golpea a dos rivale
 function eSuperOsoMuerte(e){ // Juggernaut: aguanta todo y da un zarpazo brutal a quien tenga menos HP, como en el episodio
   const vj=teamJ.filter(j=>j.alive);if(!vj.length)return;const tgt=vj.reduce((a,b)=>a.hp<b.hp?a:b);tgt.takeDmg(4,true);spawnFloat('¡ZARPAZO MORTAL!',tgt.x,tgt.y-20,'#5c3a1e');
 }
+function eSuperDestructor(e){ // JEFE FINAL: dispara un rayo de fuego de sus ojos que golpea a TODO el equipo rival, ignorando armadura
+  const vj=teamJ.filter(j=>j.alive);if(!vj.length)return;
+  vj.forEach(t=>{t.takeDmg(2,true);spark(t.x+t.w/2,t.y+t.h/2,'#dd2200',10);});
+  spawnFloat('¡RAYO ÓCTUPLE!',W/2,60,'#dd2200');explosion(W/2,H/2);shakeF=20;shakeA=10;
+}
+function eSuperKlorgbane(e){ // SUPERJEFE: 157 años de ira acumulada descargados en un solo golpe devastador
+  const vj=teamJ.filter(j=>j.alive);if(!vj.length)return;
+  const tgt=vj.reduce((a,b)=>a.hp<b.hp?a:b);
+  tgt.takeDmg(5,true);spark(tgt.x+tgt.w/2,tgt.y+tgt.h/2,'#8b0000',22);
+  spawnFloat('¡IRA DE 157 AÑOS!',tgt.x,tgt.y-24,'#8b0000');shakeF=24;shakeA=12;
+}
+function eSuperUnicornios(e){ // "Fiesta Salvaje": la manada arrastra a todo el equipo rival, como en la carrera de eliminación
+  const vj=teamJ.filter(j=>j.alive);if(!vj.length)return;
+  vj.forEach(j=>j.takeDmg(1));
+  spawnFloat('¡FIESTA SALVAJE!',W/2,H/2,'#dd99ff');explosion(W/2,H/2);shakeF=14;shakeA=7;
+}
+function eSuperBromista(e){ // "Llamada del 82": congela a un rival al azar, como quedar varado en 1982
+  const vj=teamJ.filter(j=>j.alive);if(!vj.length)return;
+  const tgt=vj[Math.floor(Math.random()*vj.length)];
+  tgt.frozen=2;spawnFloat('¡LLAMADA DEL 82!',tgt.x,tgt.y-20,'#999999');spark(tgt.x+tgt.w/2,tgt.y+tgt.h/2,'#999999',12);
+}
+function eSuperFrijol(e){ // "Sobrecarga de Cafeína": daño rápido a los 2 rivales con menos HP (el frijol tramposo ataca 2 veces)
+  const vj=teamJ.filter(j=>j.alive);if(!vj.length)return;
+  const sorted=[...vj].sort((a,b)=>a.hp-b.hp).slice(0,2);
+  spawnFloat('¡SOBRECARGA DE CAFEÍNA!',W/2,100,'#6f4e37');
+  sorted.forEach((t,i)=>setTimeout(()=>{if(t.alive){t.takeDmg(2,true);spark(t.x+t.w/2,t.y+t.h/2,'#6f4e37',10);updHUD();checkWin();}},200+i*250));
+}
 
 function throwBallFree(src, dx, dy, charge){
   // Normalise direction vector
@@ -5617,9 +5655,17 @@ function onImpact(){
 // Antes: aiTurn() se disparaba una vez por turno vía setTimeout.
 // Ahora: se llama cada frame desde gameLoop. La IA decide por sí
 // misma cuándo actuar, basada en cooldowns propios — nunca en turnJ.
+// Calcula la dificultad de la IA (0-1). En modo historia usa el nivel del capítulo actual
+// (ver STORY_SAGAS/enemyLevel, 1-10) para que los últimos enemigos sean mucho más agresivos
+// y precisos que los primeros. Fuera de historia, sigue escalando con las victorias totales.
+function aiDifficulty(){
+  if(sv.gameMode==='story'&&sv._storyEnemyLevel)return Math.min(1,0.28+sv._storyEnemyLevel*0.072);
+  return Math.min(1,0.35+(sv.wins||0)*0.05);
+}
 let _aiThinkCooldown=0; // evita que la IA decida en cada frame (sería instantáneo/injusto)
 function aiTurn(){
   if(!active||gamePaused)return;
+  aiCheckReactions(); // bloqueo/contraataque: se revisa siempre, sin importar el cooldown de lanzamiento
   if(_aiThinkCooldown>0){_aiThinkCooldown--;return;}
   // Si nadie de teamE controla la pelota y está libre en el suelo, intentar recogerla primero (vía gameLoop/_goPickup)
   if(ball.onGround)return;
@@ -5641,14 +5687,45 @@ function aiTurn(){
     }
   }
   const vj=teamJ.filter(j=>j.alive);const ve=teamE.filter(j=>j.alive);if(!vj.length){checkWin();return;}
-  const diff=Math.min(1,0.35+(sv.wins||0)*0.05);
+  const diff=aiDifficulty();
   const allies=ve.filter(j=>j!==pos);
   let tgt=vj.find(j=>j.frozen>0)||vj.reduce((a,b)=>a.hp<b.hp?a:b);
-  if(Math.random()<0.15)tgt=vj[Math.floor(Math.random()*vj.length)];
+  // A mayor dificultad, la IA casi nunca falla el foco en el objetivo óptimo (menos tiros random)
+  if(Math.random()<Math.max(0.03,0.15-diff*0.12))tgt=vj[Math.floor(Math.random()*vj.length)];
   if(allies.length&&ball.charge<2&&Math.random()<0.22+diff*0.12){throwBall(pos,allies[Math.floor(Math.random()*allies.length)],true,false,13);return;}
   ball.charge=Math.random()<diff?Math.floor(Math.random()*(MAX_CHARGE+1)):(Math.random()<.5?1:0);
-  if(Math.random()<0.15+diff*0.12){ball.isWall=true;const wallX=20,wallY=80+Math.random()*(H-160);throwBall(pos,{x:wallX,y:wallY,w:0,h:0,alive:true,side:'wall',jumping:false,_isWall:true,_realTarget:tgt},false,false,16);}
+  if(Math.random()<0.15+diff*0.25){ball.isWall=true;const wallX=20,wallY=80+Math.random()*(H-160);throwBall(pos,{x:wallX,y:wallY,w:0,h:0,alive:true,side:'wall',jumping:false,_isWall:true,_realTarget:tgt},false,false,16);}
   else{throwBall(pos,tgt,false,false,Math.max(8,24-ball.charge*5));}
+}
+// ── Reacciones de la IA: bloqueo y contraataque ─────────────
+// Antes la IA NUNCA bloqueaba ni contraatacaba (esas ventanas solo respondían al toque del
+// jugador humano), así que el equipo rival se quedaba quieto recibiendo casi todos los golpes.
+// Ahora, cuando se abre una ventana de bloqueo/contra para el lado 'r', la IA "decide" reaccionar
+// con una probabilidad y un retraso de reacción (para que no se sienta robótica) escalados según
+// aiDifficulty() — cuanto más avanzada la historia, más rápido y más seguido reacciona.
+let _aiBlockPending=false,_aiCounterPending=false;
+function aiCheckReactions(){
+  if(!active||gamePaused)return;
+  if(blockWin&&blockSide==='r'){
+    if(!_aiBlockPending){
+      _aiBlockPending=true;
+      const diff=aiDifficulty();
+      if(Math.random()<0.15+diff*0.55){
+        const delay=700-diff*400+Math.random()*150;
+        setTimeout(()=>{if(active&&blockWin&&blockSide==='r')doBlock();},delay);
+      }
+    }
+  }else _aiBlockPending=false;
+  if(counterWin&&counterSide==='r'){
+    if(!_aiCounterPending){
+      _aiCounterPending=true;
+      const diff=aiDifficulty();
+      if(Math.random()<0.10+diff*0.45){
+        const delay=600-diff*350+Math.random()*150;
+        setTimeout(()=>{if(active&&counterWin&&counterSide==='r')doCounter();},delay);
+      }
+    }
+  }else _aiCounterPending=false;
 }
 function checkWin(){
   if(teamJ.filter(j=>j.alive).length===0){_notifyNetEndGame(false);setTimeout(()=>endGame(false),600);return true;}
@@ -7341,11 +7418,11 @@ const STORY_SAGAS={
     id:'present',label:'PRESENTE',color:'#00d4ff',bgColor:'#001828',
     intro:'Un día cualquiera en el Parque... hasta que deja de serlo. Elige un arco y avanza capítulo a capítulo contra cada amenaza real que la pandilla ha enfrentado.',
     arcs:[
-      {id:'arc0',name:'TUTORIAL',icon:'🎓',
+      {id:'arc0',name:'TUTORIAL',icon:'🎓',img:'https://chibi.iitranq.co.uk/VzbZsju4xq8W.jpg',
        desc:'Antes de la acción de verdad, un partido amistoso entre compañeros de trabajo para soltar las manos.',
        chapters:[
         {id:'p0',num:1,name:'PARTIDO AMISTOSO',
-         bg:'park',enemyKey:'muscleman',enemyFromChars:true,enemyCount:1,
+         bg:'park',enemyKey:'muscleman',enemyFromChars:true,enemyCount:1,enemyLevel:1,
          dialogColor:'#00d4ff',
          lines:[
            {speaker:'BENSON',col:'#cc4400',text:'Antes de que empiecen su turno de verdad, jueguen un amistoso. Así se sueltan un poco.'},
@@ -7361,7 +7438,7 @@ const STORY_SAGAS={
        desc:'Un trato con un gigante frijol de café (y su traductor) para conseguir boletos VIP sale terriblemente mal. (S1E3 "Caffeinated Concert Tickets")',
        chapters:[
         {id:'p1a',num:1,name:'TRATO CAFEINADO',
-         bg:'diner',enemyKey:'frijol de cafe',enemyCount:1,
+         bg:'park',enemyKey:'frijol de cafe',enemyCount:1,enemyLevel:2,
          dialogColor:'#6f4e37',
          lines:[
            {speaker:'RIGBY',col:'#ff8800',text:'Necesito boletos VIP para el concierto de Fist Pump. Para eso necesito horas extra... y MÁS café.'},
@@ -7373,7 +7450,7 @@ const STORY_SAGAS={
          reward:{coins:140,text:'☕ +140 🪙 — "Trato Cafeinado"'},
          unlockChar:null},
         {id:'p1b',num:2,name:'CARRERA POR LOS BOLETOS',
-         bg:'gym',enemyKey:'frijol de cafe',enemyCount:2,
+         bg:'night',enemyKey:'frijol de cafe',enemyCount:2,enemyLevel:3,
          isBoss:true,
          dialogColor:'#6f4e37',
          lines:[
@@ -7390,7 +7467,7 @@ const STORY_SAGAS={
        desc:'Un frasco de colonia "Dude Time" atrae a una manada de unicornios fiesteros. (S1E8 "The Unicorns Have Got to Go")',
        chapters:[
         {id:'p2a',num:1,name:'DUDE TIME',
-         bg:'house',enemyKey:'unicornios',enemyCount:1,
+         bg:'park',enemyKey:'unicornios',enemyCount:1,enemyLevel:3,
          dialogColor:'#dd99ff',
          lines:[
            {speaker:'MORDECAI',col:'#00d4ff',text:'Le eché un poco de colonia nueva para impresionar a Margaret. Se llama "Dude Time".'},
@@ -7402,7 +7479,7 @@ const STORY_SAGAS={
          reward:{coins:150,text:'🦄 +150 🪙 — "Bros Inesperados"'},
          unlockChar:null},
         {id:'p2b',num:2,name:'CARRERA DE ELIMINACIÓN',
-         bg:'gym',enemyKey:'unicornios',enemyCount:2,
+         bg:'park',enemyKey:'unicornios',enemyCount:3,enemyLevel:4,
          isBoss:true,
          dialogColor:'#dd99ff',
          lines:[
@@ -7414,11 +7491,11 @@ const STORY_SAGAS={
          reward:{coins:190,text:'🏁 +190 🪙 — "Adiós, Unicornios"'},
          unlockChar:'pops'},
        ]},
-      {id:'arc3',name:'BROMISTA MAESTRO',icon:'☎️',
+      {id:'arc3',name:'BROMISTAS TELEFÓNICOS',icon:'☎️',img:null,
        desc:'Mordecai y Rigby retan al mejor bromista telefónico del mundo... y terminan atrapados en 1982. (S1E9 "Prank Callers")',
        chapters:[
         {id:'p3a',num:1,name:'LLAMADA EQUIVOCADA',
-         bg:'house',enemyKey:'bromista maestro',enemyCount:1,
+         bg:'house',enemyKey:'bromista maestro',enemyCount:1,enemyLevel:4,
          dialogColor:'#999999',
          lines:[
            {speaker:'RIGBY',col:'#ff8800',text:'El Bromista Maestro es el mejor del mundo. Creo que podemos superarlo.'},
@@ -7429,7 +7506,7 @@ const STORY_SAGAS={
          reward:{coins:170,text:'☎️ +170 🪙 — "Gran Error"'},
          unlockChar:null},
         {id:'p3b',num:2,name:'ATRAPADOS EN 1982',
-         bg:'chaos',enemyKey:'bromista maestro',enemyCount:2,
+         bg:'chaos',enemyKey:'bromista maestro',enemyCount:2,enemyLevel:5,
          isBoss:true,
          dialogColor:'#999999',
          lines:[
@@ -7442,11 +7519,11 @@ const STORY_SAGAS={
          reward:{coins:230,text:'📼 +230 🪙 +1🎫 — "De Vuelta al Presente"',tickets:1},
          unlockChar:'muscleman'},
        ]},
-      {id:'arc4',name:'DOUG',icon:'🎭',
+      {id:'arc4',name:'CHEQUEO DE TEMPORAL',icon:'🎭',img:'https://chibi.iitranq.co.uk/sf5sL6bINMzM.jpg',
        desc:'Rigby contrata a un temporal para que haga su trabajo... y termina perdiendo su propia identidad. (S2E15 "Temp Check")',
        chapters:[
         {id:'p4a',num:1,name:'EL NUEVO TEMPORAL',
-         bg:'house',enemyKey:'doug_shablowski',enemyFromChars:true,enemyCount:1,
+         bg:'house',enemyKey:'doug_shablowski',enemyFromChars:true,enemyCount:1,enemyLevel:5,
          dialogColor:'#aa7733',
          lines:[
            {speaker:'RIGBY',col:'#ff8800',text:'Estoy harto de tanto trabajo. Voy a contratar a alguien para que lo haga por mí.'},
@@ -7458,7 +7535,7 @@ const STORY_SAGAS={
          reward:{coins:180,text:'🧳 +180 🪙 — "El Temporal"'},
          unlockChar:null},
         {id:'p4b',num:2,name:'EL DOPPELGÄNGER',
-         bg:'house',enemyKey:'doug_shablowski',enemyFromChars:true,enemyCount:1,
+         bg:'house',enemyKey:'doug_shablowski',enemyFromChars:true,enemyCount:1,enemyLevel:6,
          isBoss:true,
          dialogColor:'#aa7733',
          lines:[
@@ -7471,7 +7548,7 @@ const STORY_SAGAS={
          reward:{coins:240,text:'🎭 +240 🪙 +1🎫 — "Mi Propia Identidad"',tickets:1},
          unlockChar:'doug_shablowski'},
        ]},
-      {id:'arc5',name:'LA ÚLTIMA HAMBURGUESA',icon:'🍔',
+      {id:'arc5',name:'LA MEJOR HAMBURGUESA DEL MUNDO',icon:'🍔',img:'https://chibi.iitranq.co.uk/aEdvFaKhmk7Y.jpg',
        desc:'El Ulti-Meatum solo se sirve una vez cada 100 años, y Mordecai y Rigby usan un holograma para saltarse el trabajo... con consecuencias. (S3E21 "The Best Burger in the World")',
        chapters:[
         {id:'p7',num:1,name:'LOS CLONES SE REBELAN',
@@ -7490,7 +7567,7 @@ const STORY_SAGAS={
          reward:{coins:260,text:'🍔 +260 🪙 +1🎫 — "Clones Fuera de Control"',tickets:1},
          unlockChar:'holomordecai_and_holorigby'},
        ]},
-      {id:'arc6',name:'EL OSO DE LA MUERTE',icon:'🐻',
+      {id:'arc6',name:'EL ZOOLÓGICO ABANDONADO',icon:'🐻',img:null,
        desc:'Una leyenda urbana del zoológico abandonado del Parque resulta ser completamente real. (S3E35 "Death Bear")',
        chapters:[
         {id:'p9',num:1,name:'LA LEYENDA ERA REAL',
@@ -7508,7 +7585,7 @@ const STORY_SAGAS={
          reward:{coins:280,text:'🐻 +280 🪙 +1🎫 — "Corrida hasta la Casa"',tickets:1},
          unlockChar:'margaret'},
        ]},
-      {id:'arc7',name:'HOCKEY DE PALITOS',icon:'🏒',
+      {id:'arc7',name:'HOCKEY DE PALITOS',icon:'🏒',img:null,
        desc:'Un torneo clandestino de hockey de mesa esconde una vieja herida en el pasado de Benson. (S3E1 "Stick Hockey")',
        chapters:[
         {id:'p8a',num:1,name:'EL TORNEO CLANDESTINO',
@@ -7524,7 +7601,7 @@ const STORY_SAGAS={
          reward:{coins:210,text:'🏒 +210 🪙 — "Bienvenidos al Torneo"'},
          unlockChar:null},
         {id:'p8b',num:2,name:'EL DRAGÓN DE LA MUERTE VUELVE',
-         bg:'chaos',enemyKey:'chong',enemyCount:2,
+         bg:'gym',enemyKey:'chong',enemyCount:2,
          isBoss:true,
          dialogColor:'#cc2222',
          lines:[
@@ -7537,11 +7614,11 @@ const STORY_SAGAS={
          reward:{coins:320,text:'🏒 +320 🪙 +1🎫 — "El Dragón de la Muerte"',tickets:1},
          unlockChar:'benson'},
        ]},
-      {id:'arc8',name:'DESTRUCTOR DE MUNDOS',icon:'👹',isBossArc:true,
+      {id:'arc8',name:'DESTRUCTOR DE MUNDOS',icon:'👹',img:'https://static.wikia.nocookie.net/theregularshow/images/f/f9/Destroyer_of_the_worlds.png/revision/latest?cb=20160108021537',isBossArc:true,
        desc:'Jefe final del Presente. Un viejo videojuego arcade libera al demonio más poderoso que el Parque ha visto. (S1E2 "Just Set Up the Chairs")',
        chapters:[
         {id:'p5a',num:1,name:'FUERA DE SERVICIO',
-         bg:'gym',enemyKey:'destructor de mundos',enemyCount:1,
+         bg:'house',enemyKey:'destructor de mundos',enemyCount:1,enemyLevel:7,
          dialogColor:'#dd2200',
          lines:[
            {speaker:'RIGBY',col:'#ff8800',text:'Mira esta máquina vieja. Dice "Fuera de Servicio", pero se ve interesante.'},
@@ -7552,7 +7629,7 @@ const STORY_SAGAS={
          reward:{coins:250,text:'🕹️ +250 🪙 — "No Debiste Hacer Eso"'},
          unlockChar:null},
         {id:'p5b',num:2,name:'EL DESTRUCTOR DE MUNDOS',
-         bg:'space',enemyKey:'destructor de mundos',enemyCount:1,
+         bg:'park',enemyKey:'destructor de mundos',enemyCount:1,enemyLevel:9,
          isBoss:true,
          isFinalBoss:true,
          dialogColor:'#dd2200',
@@ -7566,11 +7643,11 @@ const STORY_SAGAS={
          reward:{coins:400,text:'🔥 +400 🪙 +2🎫 — "¡El Parque está Salvado!"',tickets:2},
          unlockChar:'cj'},
        ]},
-      {id:'arc9',name:'KLORGBANE',icon:'⚔️',isBossArc:true,
+      {id:'arc9',name:'PUÑOS DE LA JUSTICIA',icon:'⚔️',img:null,isBossArc:true,
        desc:'Contenido extra/superjefe: el archienemigo personal de Skips regresa, como cada 157 años. (Temporada 3 "Fists of Justice")',
        chapters:[
         {id:'p6',num:1,name:'157 AÑOS DESPUÉS',
-         bg:'chaos',enemyKey:'klorgbane',enemyCount:2,
+         bg:'chaos',enemyKey:'klorgbane',enemyCount:2,enemyLevel:10,
          isBoss:true,
          dialogColor:'#8b0000',
          lines:[
@@ -7591,11 +7668,11 @@ const STORY_SAGAS={
     isExtra:true,
     requiredPresentChapters:2,
     arcs:[
-      {id:'school',name:'CAMPEONATO ESCOLAR',icon:'🔴',
+      {id:'school',name:'CAMPEONATO ESCOLAR',icon:'🔴',img:'https://static.wikia.nocookie.net/regularshow/images/1/15/Muscle_Bro.png/revision/latest/scale-to-width-down/200',
        desc:'Mordecai y Rigby, ya el dúo de siempre, compiten en el torneo escolar de quemados.',
        chapters:[
         {id:'pa1',num:1,name:'EL DÚO DE SIEMPRE',
-         bg:'gym',enemyKey:'bane',enemyCount:2,
+         bg:'gym',enemyKey:'bane',enemyCount:2,enemyLevel:2,
          dialogColor:'#aa7733',
          lines:[
            {speaker:'MORDECAI',col:'#aa7733',text:'Torneo de quemados, otra vez. Ya sabes lo que toca, Rigby.'},
@@ -7606,7 +7683,7 @@ const STORY_SAGAS={
          reward:{coins:130,text:'🔴 +130 🪙 — "El Dúo de Siempre"'},
          unlockChar:null},
         {id:'pa2',num:2,name:'LOS CAPITANES RIVALES',
-         bg:'gym',enemyKey:'vortex',enemyCount:2,
+         bg:'gym',enemyKey:'vortex',enemyCount:2,enemyLevel:3,
          dialogColor:'#00c8ff',
          lines:[
            {speaker:'G.B.F. (JOVEN)',col:'#8800ff',text:'Miren nada más. Los payasos de siempre creen que pueden competir con nosotros.'},
@@ -7617,7 +7694,7 @@ const STORY_SAGAS={
          reward:{coins:170,text:'🏐 +170 🪙 — "Semifinal Escolar"'},
          unlockChar:null},
         {id:'pa3',num:3,name:'LA GRAN FINAL',
-         bg:'gym',enemyKey:'gloom',enemyCount:3,
+         bg:'gym',enemyKey:'gloom',enemyCount:3,enemyLevel:4,
          isBoss:true,
          dialogColor:'#cc00cc',
          lines:[
@@ -7630,11 +7707,11 @@ const STORY_SAGAS={
          reward:{coins:260,text:'🏆 +260 🪙 +1🎫 — "Campeones Escolares"',tickets:1},
          unlockChar:'don'},
        ]},
-      {id:'skips',name:'SKIPS JOVEN',icon:'📜',
+      {id:'skips',name:'SKIPS JOVEN',icon:'📜',img:'https://static.wikia.nocookie.net/regularshow/images/c/c4/Young_Skips.png/revision/latest/scale-to-width-down/200',
        desc:'Quién fue Skips mucho, mucho antes de convertirse en leyenda.',
        chapters:[
         {id:'pa4',num:1,name:'EL PRIMER JUEGO',
-         bg:'park',enemyKey:'doom',enemyCount:1,
+         bg:'park',enemyKey:'doom',enemyCount:1,enemyLevel:3,
          dialogColor:'#cd7f32',
          lines:[
            {speaker:'SKIPS',col:'#aaddff',text:'Yo estaba allí cuando todo comenzó. El Grudgeball no siempre fue un juego limpio.'},
@@ -7645,7 +7722,7 @@ const STORY_SAGAS={
          reward:{coins:150,text:'📜 +150 🪙 — "El Origen del Juego"'},
          unlockChar:'young_skips'},
         {id:'pa5',num:2,name:'LA CASA DE LOS MAELLARD',
-         bg:'house',enemyKey:'bane',enemyCount:2,
+         bg:'house',enemyKey:'bane',enemyCount:2,enemyLevel:4,
          dialogColor:'#ffcc44',
          lines:[
            {speaker:'POPS (JOVEN)',col:'#ffcc44',text:'¡Jolly good! ¡Un partido de Grudgeball en los jardines de papá!'},
@@ -7657,7 +7734,7 @@ const STORY_SAGAS={
          reward:{coins:190,text:'🏡 +190 🪙 — "El Honor de los Maellard"'},
          unlockChar:'techmo'},
         {id:'pa6',num:3,name:'EL GUARDIÁN ETERNO',
-         bg:'chaos',enemyKey:'axe',enemyCount:3,
+         bg:'chaos',enemyKey:'axe',enemyCount:3,enemyLevel:6,
          isBoss:true,
          dialogColor:'#aa6600',
          lines:[
@@ -7676,11 +7753,11 @@ const STORY_SAGAS={
     intro:'Skips toma una decisión que lo cambia todo: congelar a todo el Parque durante 1.000 años para que puedan competir en el torneo de Grudgeball del futuro... y derrotar lo que se avecina.',
     requiredPresentChapters:3,
     arcs:[
-      {id:'freeze',name:'MIL AÑOS',icon:'🚀',isBossArc:true,
+      {id:'freeze',name:'MIL AÑOS',icon:'🚀',img:'https://chibi.iitranq.co.uk/VOcf0o8BninG.jpg',isBossArc:true,
        desc:'Congelados por Skips para llegar al torneo del futuro y enfrentar lo que se avecina.',
        chapters:[
         {id:'f1',num:1,name:'LA DECISIÓN DE SKIPS',
-         bg:'night',enemyKey:'gloom',enemyCount:2,
+         bg:'night',enemyKey:'gloom',enemyCount:2,enemyLevel:5,
          dialogColor:'#00d4ff',
          lines:[
            {speaker:'SKIPS',col:'#aaddff',text:'Escúchenme bien. Lo que se acerca no se puede vencer ahora. Solo en el futuro, en el torneo, tendremos una oportunidad.'},
@@ -7693,7 +7770,7 @@ const STORY_SAGAS={
          reward:{coins:220,text:'❄️ +220 🪙 — "La Última Noche"'},
          unlockChar:null},
         {id:'f2',num:2,name:'MIL AÑOS DESPUÉS',
-         bg:'space',enemyKey:'skullface',enemyCount:1,
+         bg:'space',enemyKey:'skullface',enemyCount:1,enemyLevel:6,
          dialogColor:'#cc44ff',
          lines:[
            {speaker:'MORDECAI (FUTURO)',col:'#00aaff',text:'...¿Cuánto tiempo pasó? Se siente como si hubiera parpadeado.'},
@@ -7705,7 +7782,7 @@ const STORY_SAGAS={
          reward:{coins:260,text:'🧊 +260 🪙 — "El Despertar"'},
          unlockChar:'future_rigby'},
         {id:'f3',num:3,name:'EL TORNEO DEL FUTURO',
-         bg:'chaos',enemyKey:'vortex',enemyCount:3,
+         bg:'chaos',enemyKey:'vortex',enemyCount:3,enemyLevel:7,
          dialogColor:'#8800ff',
          lines:[
            {speaker:'MORDECAI (FUTURO)',col:'#00aaff',text:'El torneo por el que Skips nos congeló. Tiene que ser este.'},
@@ -7716,7 +7793,7 @@ const STORY_SAGAS={
          reward:{coins:300,text:'🏆 +300 🪙 +1🎫 — "Semifinal del Milenio"',tickets:1},
          unlockChar:'future_mordecai'},
         {id:'f4',num:4,name:'ALIADOS DEL FUTURO',
-         bg:'gym',enemyKey:'bane',enemyCount:3,
+         bg:'gym',enemyKey:'bane',enemyCount:3,enemyLevel:8,
          dialogColor:'#ff8800',
          lines:[
            {speaker:'RIGBY (FUTURO)',col:'#ffaa00',text:'Espera... ¿ese de ahí no es...?'},
@@ -7728,7 +7805,7 @@ const STORY_SAGAS={
          reward:{coins:340,text:'🤝 +340 🪙 +1🎫 — "El Guardián Nunca Se Fue"',tickets:1},
          unlockChar:'future_skips'},
         {id:'f5',num:5,name:'EL ENFRENTAMIENTO FINAL',
-         bg:'space',enemyKey:'anti-pops',enemyCount:3,
+         bg:'space',enemyKey:'anti-pops',enemyCount:3,enemyLevel:10,
          isBoss:true,
          isFinalBoss:true,
          dialogColor:'#440044',
@@ -7820,8 +7897,17 @@ function buildStoryArcListScreen(sagaId){
     if(!locked){card.onmouseenter=()=>{card.style.transform='translateX(4px)';card.style.boxShadow='0 0 22px '+accentCol+'66';};card.onmouseleave=()=>{card.style.transform='';card.style.boxShadow='';};
       card.onclick=()=>{buildStoryMapScreen(sagaId,arcObj.id);show('sStoryMap');};}
     const icon=document.createElement('div');
-    icon.style.cssText=`width:64px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:28px;background:${accentCol}22;border-right:2px solid ${accentCol}44;`;
-    icon.textContent=locked?'🔒':(arcObj.icon||'📖');
+    icon.style.cssText=`width:64px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:28px;background:${accentCol}22;border-right:2px solid ${accentCol}44;overflow:hidden;position:relative;`;
+    if(locked){
+      icon.textContent='🔒';
+    }else if(arcObj.img){
+      const im=document.createElement('img');
+      im.src=arcObj.img;im.alt='';im.style.cssText='width:100%;height:100%;object-fit:cover;';
+      im.onerror=()=>{im.remove();icon.textContent=arcObj.icon||'📖';};
+      icon.appendChild(im);
+    }else{
+      icon.textContent=arcObj.icon||'📖';
+    }
     const body=document.createElement('div');
     body.style.cssText='flex:1;padding:12px 14px;';
     const bossTag=arcObj.isBossArc?`<span style="font-size:5px;color:#ff4444;border:1px solid #ff4444;padding:1px 5px;border-radius:3px;margin-left:6px;vertical-align:middle;">JEFE</span>`:'';
@@ -7938,6 +8024,7 @@ function launchStoryBattle(sagaId,arcObjId,chapId){
   // Override startBattle to use chapter-specific enemies
   sv._storyEnemyKey=chap.enemyKey;sv._storyEnemyCount=chap.enemyCount||3;sv._storyBgKey=chap.bg;
   sv._storyEnemyFromChars=!!chap.enemyFromChars;
+  sv._storyEnemyLevel=chap.enemyLevel||1; // 1(fácil)-10(jefazo): sube stats y agresividad de la IA rival
 }
 
 // (story chapter logic is integrated directly into startBattle and endGame above)
