@@ -1655,7 +1655,7 @@ body.mode-pc #sModes > *{
     <button class="mBtn b" style="width:auto;padding:6px 12px;font-size:7px;min-width:0;" onclick="show('sModes')">← MODOS</button>
   </div>
   <div style="width:100%;max-width:680px;padding:20px 16px 30px;display:flex;flex-direction:column;align-items:center;gap:22px;">
-    <div style="font-size:8px;color:#7755aa;text-align:center;line-height:2;max-width:420px;">Mordecai y Rigby deben defender el Parque del Caos.<br>Elige tu arco y avanza capítulo a capítulo.</div>
+    <div style="font-size:8px;color:#7755aa;text-align:center;line-height:2;max-width:420px;">Elige tu saga y avanza arco a arco, capítulo a capítulo.</div>
     <!-- ARC: PASADO (EXTRA - bloqueado al inicio) -->
     <div id="arcPastCard" onclick="selectArc('past')" style="width:100%;max-width:500px;border:3px solid #cd7f32;border-radius:16px;overflow:hidden;cursor:pointer;transition:all .18s;background:linear-gradient(145deg,#1a0e00,#0a0800);box-shadow:0 0 30px rgba(180,100,0,.15);position:relative;" onmouseenter="this.style.boxShadow='0 0 50px rgba(200,120,0,.4)';this.style.transform='translateY(-3px)'" onmouseleave="this.style.boxShadow='0 0 30px rgba(180,100,0,.15)';this.style.transform=''">
       <div style="position:absolute;top:8px;right:52px;font-size:5px;color:#cd7f32;border:1px solid #cd7f3288;border-radius:4px;padding:2px 6px;letter-spacing:1px;background:rgba(30,10,0,.8);">EXTRA</div>
@@ -1675,7 +1675,7 @@ body.mode-pc #sModes > *{
         <div style="width:90px;flex-shrink:0;background:linear-gradient(180deg,#003050,#001828);display:flex;align-items:center;justify-content:center;font-size:48px;padding:16px 0;">🌳</div>
         <div style="flex:1;padding:14px 16px;">
           <div style="font-size:11px;color:#00d4ff;text-shadow:0 0 10px #00d4ff;letter-spacing:2px;margin-bottom:5px;">PRESENTE</div>
-          <div style="font-size:6px;color:#4488aa;line-height:1.9;margin-bottom:8px;">El Parque está bajo ataque. Derrota a los matones del Caos y salva a tus amigos.</div>
+          <div style="font-size:6px;color:#4488aa;line-height:1.9;margin-bottom:8px;">Revive los episodios más icónicos del Parque: unicornios fiesteros, un bromista de otro tiempo, un temporal sospechoso... y algo mucho peor.</div>
           <div id="arcPresentProgress" style="font-size:6px;color:#006688;"></div>
         </div>
         <div style="width:44px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:20px;color:#00d4ff55;">▶</div>
@@ -1697,11 +1697,23 @@ body.mode-pc #sModes > *{
 </div>
 
 <!-- ══════════════════════════════════════════════════
+     HISTORIA — ARC LIST (arcos dentro de una saga)
+══════════════════════════════════════════════════ -->
+<div id="sStoryArcs" class="scr" style="overflow-y:auto;padding:0;justify-content:flex-start;align-items:center;">
+  <div style="width:100%;max-width:680px;display:flex;justify-content:space-between;align-items:center;padding:12px 16px 8px;flex-shrink:0;border-bottom:2px solid rgba(100,100,200,.2);position:sticky;top:0;z-index:10;backdrop-filter:blur(8px);">
+    <button class="mBtn b" style="width:auto;padding:5px 10px;font-size:6px;min-width:0;" onclick="show('sStoryArc');buildStoryArcScreen()">← SAGAS</button>
+    <div id="storyArcsTitle" style="font-size:10px;letter-spacing:2px;"></div>
+    <div style="font-size:7px;color:var(--Y);" id="storyArcsCoins">🪙 0</div>
+  </div>
+  <div id="storyArcsList" style="width:100%;max-width:680px;padding:16px;display:flex;flex-direction:column;gap:10px;"></div>
+</div>
+
+<!-- ══════════════════════════════════════════════════
      HISTORIA — CHAPTER MAP
 ══════════════════════════════════════════════════ -->
 <div id="sStoryMap" class="scr" style="overflow-y:auto;padding:0;justify-content:flex-start;align-items:center;">
   <div id="storyMapHeader" style="width:100%;max-width:680px;display:flex;justify-content:space-between;align-items:center;padding:12px 16px 8px;flex-shrink:0;border-bottom:2px solid rgba(100,100,200,.2);position:sticky;top:0;z-index:10;backdrop-filter:blur(8px);">
-    <button class="mBtn b" style="width:auto;padding:5px 10px;font-size:6px;min-width:0;" onclick="show('sStoryArc');buildStoryArcScreen()">← ARCOS</button>
+    <button class="mBtn b" style="width:auto;padding:5px 10px;font-size:6px;min-width:0;" onclick="buildStoryArcListScreen(_currentStorySagaId);show('sStoryArcs')">← ARCOS</button>
     <div id="storyMapTitle" style="font-size:10px;letter-spacing:2px;"></div>
     <div style="font-size:7px;color:var(--Y);" id="storyMapCoins">🪙 0</div>
   </div>
@@ -2889,14 +2901,15 @@ let currentBgIndex=0,currentBgImg=null,currentFloorImg=null;
 //   icon  → displayed in the grid/roster squares (the dedicated icon image)
 //   img   → the in-game sprite (rendered as a square on the canvas)
 //   skins → array of skin objects (each may have their own img / sprites)
-function mkSprites(idle,walk,throwImg,shield,hurt,superImg){
+function mkSprites(idle,walk,throwImg,shield,hurt,superImg,death){
   return {
     idle:idle||null,
     walk:walk||walk||idle||null,
     throw:throwImg||idle||null,
     shield:shield||idle||null,
     hurt:hurt||idle||null,
-    super:superImg||throwImg||idle||null
+    super:superImg||throwImg||idle||null,
+    death:death||hurt||idle||null // sprite de KO/derrota — si no se define, reutiliza el de "hurt"
   };
 }
 
@@ -3286,6 +3299,15 @@ const ENEMY_DEFS=[
   {name:'Axe',col:'#cc4400',img:'https://static.wikia.nocookie.net/regularshow/images/7/7e/Gene_the_Vending_Machine.png/revision/latest/scale-to-width-down/200',sprites:mkSprites('https://static.wikia.nocookie.net/regularshow/images/7/7e/Gene_the_Vending_Machine.png/revision/latest/scale-to-width-down/200'),super:'Hacha de Fuego',superFn:'eSuperAxe'},
   {name:'Anti-Pops',col:'#440044',img:'https://static.wikia.nocookie.net/regularshow/images/5/5d/Anti-Pops.png/revision/latest/scale-to-width-down/200',sprites:mkSprites('https://static.wikia.nocookie.net/regularshow/images/5/5d/Anti-Pops.png/revision/latest/scale-to-width-down/200'),super:'SINGULARIDAD',superFn:'eSuperAntiPops'},
   {name:'Skullface',col:'#222244',img:'https://static.wikia.nocookie.net/regularshow/images/b/b4/Skull_Punch.png/revision/latest/scale-to-width-down/200',sprites:mkSprites('https://static.wikia.nocookie.net/regularshow/images/b/b4/Skull_Punch.png/revision/latest/scale-to-width-down/200'),super:'DEATH PUNCH',superFn:'eSuperSkullface'},
+  // ── Villanos reales del PRESENTE (canon de la serie, no del Grudgeball original) ──
+  // Nota: si Fernando sube arte propio para estos 3, basta con reemplazar el campo img/sprites.
+  {name:'Unicornios',col:'#dd99ff',img:null,sprites:mkSprites(null),super:'Fiesta Salvaje',superFn:'eSuperUnicornios'}, // S1E8 "The Unicorns Have Got to Go"
+  {name:'Bromista Maestro',col:'#999999',img:null,sprites:mkSprites(null),super:'Llamada del 82',superFn:'eSuperBromista'}, // S1E9 "Prank Callers"
+  {name:'Destructor de Mundos',col:'#dd2200',img:'https://static.wikia.nocookie.net/theregularshow/images/f/f9/Destroyer_of_the_worlds.png/revision/latest?cb=20160108021537',sprites:mkSprites('https://static.wikia.nocookie.net/theregularshow/images/f/f9/Destroyer_of_the_worlds.png/revision/latest?cb=20160108021537'),super:'Rayo Óctuple',superFn:'eSuperDestructor'}, // S1E2 "Just Set Up the Chairs"
+  {name:'Frijol de Cafe',col:'#6f4e37',img:null,sprites:mkSprites(null),super:'Sobrecarga de Cafeína',superFn:'eSuperFrijol'}, // S1E3 "Caffeinated Concert Tickets"
+  {name:'Klorgbane',col:'#8b0000',img:null,sprites:mkSprites(null),super:'Ira de 157 Años',superFn:'eSuperKlorgbane'}, // S3 "Fists of Justice" — némesis personal de Skips, superjefe
+  {name:'Chong',col:'#cc2222',img:null,sprites:mkSprites(null),super:'Espejismo Brutal',superFn:'eSuperChong'}, // S3E1 "Stick Hockey" — campeón invicto del torneo clandestino, archirrival de Benson
+  {name:'Oso de la Muerte',col:'#5c3a1e',img:null,sprites:mkSprites(null),super:'Zarpazo Mortal',superFn:'eSuperOsoMuerte'}, // S3E35 "Death Bear" — leyenda urbana del zoológico abandonado, real después de todo
 ];
 // Fichas de balón ÚNICAS por balón (no comparten pool). Misma lógica invertida
 // que personajes: balones COMUNES son más fáciles de encontrar → piden MÁS;
@@ -4142,6 +4164,7 @@ class Fighter{
     this.sprShield=loadImg(sp.shield||sp.idle||fb);
     this.sprHurt=loadImg(sp.hurt||sp.idle||fb);
     this.sprSuper=loadImg(sp.super||sp.throw||sp.idle||fb);
+    this.sprDeath=loadImg(sp.death||sp.hurt||sp.idle||fb);
     this.img=this.sprIdle;this._throwTimer=0;this._shieldTimer=0;this._hurtTimer=0;this._superTimer=0;
     this._throwCooldown=0; // PASO 2: tiempo restante antes de poder lanzar de nuevo (modo tiempo real)
     this._shieldBrokenTimer=0; // frames restantes mostrando el escudo destruido (armadura absorbió un golpe)
@@ -4246,9 +4269,10 @@ class Fighter{
         c.restore();
       }
     }
-    // Sprite selection: priority = super > shield > throw > hurt > walk > idle
+    // Sprite selection: priority = death (KO) > super > shield > throw > hurt > walk > idle
     let activeSpr=this.sprIdle;
-    if(this._superTimer>0&&this.sprSuper)activeSpr=this.sprSuper;
+    if(!this.alive&&this.sprDeath)activeSpr=this.sprDeath;
+    else if(this._superTimer>0&&this.sprSuper)activeSpr=this.sprSuper;
     else if(this._shieldTimer>0&&this.sprShield)activeSpr=this.sprShield;
     else if(this._throwTimer>0&&this.sprThrow)activeSpr=this.sprThrow;
     else if(this._hurtTimer>0&&this.sprHurt)activeSpr=this.sprHurt;
@@ -4424,10 +4448,15 @@ function startBattle(){
   const epos=[[708,40],[708,180],[708,310]];
   if(sv.gameMode==='story'&&sv._storyEnemyKey){
     const eKey=sv._storyEnemyKey,eCount=Math.min(sv._storyEnemyCount||3,3);
-    const primary=ENEMY_DEFS.find(e=>e.name.toLowerCase()===eKey)||ENEMY_DEFS[0];
-    const others=ENEMY_DEFS.filter(e=>e!==primary).sort(()=>Math.random()-.5);
-    const pool=[primary,...others].slice(0,eCount);
-    teamE=pool.map((d,i)=>{return new Fighter(d.name.toLowerCase(),d,epos[i][0],epos[i][1],'r');});
+    if(sv._storyEnemyFromChars&&CHARS[eKey]){
+      // Rival "amistoso" o narrativo tomado del roster real de personajes (arte y super propios)
+      teamE=[new Fighter(eKey,CHARS[eKey],epos[0][0],epos[0][1],'r')];
+    }else{
+      const primary=ENEMY_DEFS.find(e=>e.name.toLowerCase()===eKey)||ENEMY_DEFS[0];
+      const others=ENEMY_DEFS.filter(e=>e!==primary).sort(()=>Math.random()-.5);
+      const pool=[primary,...others].slice(0,eCount);
+      teamE=pool.map((d,i)=>{return new Fighter(d.name.toLowerCase(),d,epos[i][0],epos[i][1],'r');});
+    }
     if(sv._storyBgKey){const bi=ARENA_BACKGROUNDS.findIndex(b=>b.id===sv._storyBgKey);currentBgIndex=bi>=0?bi:0;}
     else currentBgIndex=Math.floor(Math.random()*ARENA_BACKGROUNDS.length);
     currentBgImg=null;currentFloorImg=null;
@@ -5330,6 +5359,14 @@ function eSuperVortex(e){teamJ.filter(j=>j.alive).forEach(j=>{j.takeDmg(1);j.tar
 function eSuperAxe(e){ball.type='fireball';spawnFloat('¡HACHA EN LLAMAS!',W/2,100,'#cc4400');}
 function eSuperAntiPops(e){teamJ.filter(j=>j.alive).forEach(j=>j.takeDmg(1));spawnFloat('SINGULARIDAD!',W/2,H/2,'#cc00ff');explosion(W/2,H/2);}
 function eSuperSkullface(e){const vj=teamJ.filter(j=>j.alive);if(!vj.length)return;const tgt=vj[Math.floor(Math.random()*vj.length)];tgt.takeDmg(4,true);spawnFloat('DEATH PUNCH!',tgt.x,tgt.y-20,'#ffffff');}
+function eSuperChong(e){ // Crea "espejismos" de sí mismo y golpea a dos rivales a la vez, como en su pelea final contra Benson
+  const vj=teamJ.filter(j=>j.alive);if(!vj.length)return;
+  const t1=vj[Math.floor(Math.random()*vj.length)];t1.takeDmg(2,true);spawnFloat('¡ESPEJISMO!',t1.x,t1.y-20,'#cc2222');
+  if(vj.length>1){let t2=vj[Math.floor(Math.random()*vj.length)];let tries=0;while(t2===t1&&tries<5){t2=vj[Math.floor(Math.random()*vj.length)];tries++;}if(t2!==t1){t2.takeDmg(2,true);spawnFloat('¡ESPEJISMO!',t2.x,t2.y-20,'#cc2222');}}
+}
+function eSuperOsoMuerte(e){ // Juggernaut: aguanta todo y da un zarpazo brutal a quien tenga menos HP, como en el episodio
+  const vj=teamJ.filter(j=>j.alive);if(!vj.length)return;const tgt=vj.reduce((a,b)=>a.hp<b.hp?a:b);tgt.takeDmg(4,true);spawnFloat('¡ZARPAZO MORTAL!',tgt.x,tgt.y-20,'#5c3a1e');
+}
 
 function throwBallFree(src, dx, dy, charge){
   // Normalise direction vector
@@ -5698,7 +5735,7 @@ function endGame(win){
     let bonusTxt='';if(sv.wins%3===0){sv.tickets=(sv.tickets||0)+1;bonusTxt=' +1 🎫 FICHA RARA!';}
     if(onlineResult){bonusTxt=` <span style="color:${onlineResult.win?'#00ff88':'#ff2277'};">${onlineResult.win?'+':'−'}${onlineResult.lp} LP → ${onlineResult.rankIcon} ${onlineResult.rankName}</span>`;}
     if(mode==='tournament'){sv.tournamentRound=(sv.tournamentRound||0)+1;if(sv.tournamentRound>=3){sv.tournamentRound=0;sv.tickets=(sv.tickets||0)+2;bonusTxt=' 🏆 TORNEO COMPLETADO! +2 🎫';}}
-    if(mode==='story'){sv.storyChapter=(sv.storyChapter||0)+1;if(sv.storyChapter%5===0){sv.tickets=(sv.tickets||0)+1;bonusTxt+=' 📖 CAP.'+sv.storyChapter+' +1🎫';}if(sv._storyArcId&&sv._storyChapId){const _arc=STORY_ARCS[sv._storyArcId],_chap=_arc&&_arc.chapters.find(c=>c.id===sv._storyChapId);if(_chap&&!storyChapDone(sv._storyArcId,sv._storyChapId)){storyMarkDone(sv._storyArcId,sv._storyChapId);if(_chap.reward&&_chap.reward.tickets){sv.tickets=(sv.tickets||0)+_chap.reward.tickets;}if(_chap.unlockChar&&CHARS[_chap.unlockChar]&&!sv.unlockedChars.includes(_chap.unlockChar)){sv.unlockedChars.push(_chap.unlockChar);toast('🔓 ¡'+CHARS[_chap.unlockChar].name+' DESBLOQUEADO!','#ffe600');}}}}
+    if(mode==='story'){sv.storyChapter=(sv.storyChapter||0)+1;if(sv.storyChapter%5===0){sv.tickets=(sv.tickets||0)+1;bonusTxt+=' 📖 CAP.'+sv.storyChapter+' +1🎫';}if(sv._storyArcId&&sv._storyChapId){const _found=findStoryChapter(sv._storyArcId,sv._storyChapId),_chap=_found&&_found.chap;if(_chap&&!storyChapDone(sv._storyArcId,sv._storyChapId)){storyMarkDone(sv._storyArcId,sv._storyChapId);if(_chap.reward&&_chap.reward.tickets){sv.tickets=(sv.tickets||0)+_chap.reward.tickets;}if(_chap.unlockChar&&CHARS[_chap.unlockChar]&&!sv.unlockedChars.includes(_chap.unlockChar)){sv.unlockedChars.push(_chap.unlockChar);toast('🔓 ¡'+CHARS[_chap.unlockChar].name+' DESBLOQUEADO!','#ffe600');}}}}
     chalSession.wins++;chalSession.comboMax=Math.max(chalSession.comboMax,comboMax);
     const noHpLost=teamJ.every(j=>j.hp===j.maxhp);if(noHpLost)chalSession.flawless++;
     if(mode==='challenge'&&sv._activeChallenge){
@@ -5739,8 +5776,8 @@ function endGame(win){
       const bY=document.querySelector('#sResult .mBtn.y');
       const bB=document.querySelector('#sResult .mBtn.b');
       if(mode==='story'&&sv._storyArcId){
-        const _aSnap=sv._storyArcId;
-        if(bY){bY.textContent='📖 VER CAPÍTULOS';bY.onclick=()=>{buildStoryMapScreen(_aSnap);show('sStoryMap');};}
+        const _aSnap=sv._storyArcId,_arcObjSnap=sv._storyArcObjId;
+        if(bY){bY.textContent='📖 VER CAPÍTULOS';bY.onclick=()=>{buildStoryMapScreen(_aSnap,_arcObjSnap);show('sStoryMap');};}
         if(bB){bB.textContent='🏠 MENÚ';bB.onclick=()=>showWithLoad('sMenu',600);}
       }else if(mode==='tournament'){
         if(sv.tournamentRound>0&&sv.tournamentRound<3){
@@ -5784,8 +5821,8 @@ function endGame(win){
       const bY=document.querySelector('#sResult .mBtn.y');
       const bB=document.querySelector('#sResult .mBtn.b');
       if(mode==='story'&&sv._storyArcId){
-        const _aSnap=sv._storyArcId;
-        if(bY){bY.textContent='🔄 REINTENTAR';bY.onclick=()=>{buildStoryMapScreen(_aSnap);show('sStoryMap');};}
+        const _aSnap=sv._storyArcId,_arcObjSnap=sv._storyArcObjId;
+        if(bY){bY.textContent='🔄 REINTENTAR';bY.onclick=()=>{buildStoryMapScreen(_aSnap,_arcObjSnap);show('sStoryMap');};}
         if(bB){bB.textContent='🏠 MENÚ';bB.onclick=()=>showWithLoad('sMenu',600);}
       }else if(mode==='tournament'){
         sv.tournamentRound=0;
@@ -7299,258 +7336,533 @@ function updateStoryProgress(){const el=$$('storyProgress');if(el)el.textContent
 // ═══════════════════════════════════════════════════════════
 // STORY DATA
 // ═══════════════════════════════════════════════════════════
-const STORY_ARCS={
+const STORY_SAGAS={
   present:{
     id:'present',label:'PRESENTE',color:'#00d4ff',bgColor:'#001828',
-    intro:'El Parque está en peligro. Una pandilla de matones del Caos ha invadido el territorio.',
-    chapters:[
-      {id:'p1',num:1,name:'INTRUSOS EN EL PARQUE',
-       bg:'park',enemyKey:'doom',enemyCount:1,
-       dialogColor:'#00d4ff',
-       lines:[
-         {speaker:'MORDECAI',col:'#00d4ff',text:'Oye Rigby, ¿quiénes son esos tipos en el parque?'},
-         {speaker:'RIGBY',col:'#ff8800',text:'No lo sé, pero tienen pinta de matones. ¡Me dan mal rollo!'},
-         {speaker:'DOOM',col:'#ff2277',text:'¡Este parque ahora es nuestro! Si queréis recuperarlo... ¡tened que ganarnos en Grudgeball!'},
-         {speaker:'MORDECAI',col:'#00d4ff',text:'Nadie nos quita el parque. ¡Vamos, Rigby!'},
-       ],
-       reward:{coins:120,text:'🌳 +120 🪙 — "Defensores del Parque"'},
-       unlockChar:null},
-      {id:'p2',num:2,name:'LA TRAMPA DE BENSON',
-       bg:'house',enemyKey:'bane',enemyCount:2,
-       dialogColor:'#ff8800',
-       lines:[
-         {speaker:'BENSON',col:'#cc4400',text:'¡Mordecai, Rigby! Os dije que hicierais vuestro trabajo. Ahora hay DOS bandas y es vuestra culpa.'},
-         {speaker:'RIGBY',col:'#ff8800',text:'¡Pero Benson, nosotros no los llamamos!'},
-         {speaker:'BANE',col:'#ff6600',text:'¡Aplastamiento activado! Os vamos a destrozar.'},
-         {speaker:'MORDECAI',col:'#00d4ff',text:'Rigby... ¿tienes miedo?'},
-         {speaker:'RIGBY',col:'#ff8800',text:'¡No! (un poco sí). ¡VAMOS!'},
-       ],
-       reward:{coins:150,text:'🏠 +150 🪙 — "Trabajo en Equipo"'},
-       unlockChar:'skips'},
-      {id:'p3',num:3,name:'NIEBLA OSCURA',
-       bg:'night',enemyKey:'gloom',enemyCount:2,
-       dialogColor:'#cc00cc',
-       lines:[
-         {speaker:'SKIPS',col:'#aaddff',text:'Hay algo en el parque. Una energía oscura que no debería estar aquí.'},
-         {speaker:'GLOOM',col:'#cc00cc',text:'Jajajá... os envuelvo en niebla y no encontraréis la pelota nunca más.'},
-         {speaker:'MORDECAI',col:'#00d4ff',text:'Skips, ¿puedes con esto?'},
-         {speaker:'SKIPS',col:'#aaddff',text:'Siempre. Pero necesito que me cubrais las espaldas.'},
-       ],
-       reward:{coins:180,text:'🌙 +180 🪙 — "A Través de la Niebla"'},
-       unlockChar:'pops'},
-      {id:'p4',num:4,name:'EL VÓRTICE DE GBF',
-       bg:'gym',enemyKey:'vortex',enemyCount:3,
-       dialogColor:'#8800ff',
-       lines:[
-         {speaker:'POPS',col:'#ffaacc',text:'¡Oh! ¡Qué emocionante! ¡Un agujero negro de Grudgeball!'},
-         {speaker:'VORTEX',col:'#8800ff',text:'¡Garret Bobby Ferguson Junior domina el Vórtice! ¡Nadie escapa!'},
-         {speaker:'RIGBY',col:'#ff8800',text:'¡Ese tipo nos borró del marcador mundial! ¡Lo odio!'},
-         {speaker:'MORDECAI',col:'#00d4ff',text:'Enfocaos. Si lo dejamos ganar, el parque desaparece en su vórtice para siempre.'},
-       ],
-       reward:{coins:220,text:'🌀 +220 🪙 +1🎫 — "Campeones del Vórtice"',tickets:1},
-       unlockChar:'muscle_man'},
-      {id:'p5',num:5,name:'HACHA DE FUEGO',
-       bg:'diner',enemyKey:'axe',enemyCount:3,
-       isBoss:true,
-       dialogColor:'#cc4400',
-       lines:[
-         {speaker:'MUSCLE MAN',col:'#88ff44',text:'¡¡¡ESTO LO SABE MI MAMA!!! ¡El Hacha de Fuego quema TODO!'},
-         {speaker:'AXE',col:'#cc4400',text:'Gene, la Máquina Expendedora de Fuego, no pierde jamás. ¡ARDERÉIS!'},
-         {speaker:'BENSON',col:'#cc4400',text:'Si ganáis esto, os... os daré el día libre. UNA VEZ.'},
-         {speaker:'MORDECAI',col:'#00d4ff',text:'¿De verdad Benson?'},
-         {speaker:'BENSON',col:'#cc4400',text:'¡NO DESPERDICIES ESE DÍA LIBRE!'},
-       ],
-       reward:{coins:300,text:'🔥 +300 🪙 +2🎫 — "¡El Parque está Salvado!"',tickets:2},
-       unlockChar:'cj'},
+    intro:'Un día cualquiera en el Parque... hasta que deja de serlo. Elige un arco y avanza capítulo a capítulo contra cada amenaza real que la pandilla ha enfrentado.',
+    arcs:[
+      {id:'arc0',name:'TUTORIAL',icon:'🎓',
+       desc:'Antes de la acción de verdad, un partido amistoso entre compañeros de trabajo para soltar las manos.',
+       chapters:[
+        {id:'p0',num:1,name:'PARTIDO AMISTOSO',
+         bg:'park',enemyKey:'muscleman',enemyFromChars:true,enemyCount:1,
+         dialogColor:'#00d4ff',
+         lines:[
+           {speaker:'BENSON',col:'#cc4400',text:'Antes de que empiecen su turno de verdad, jueguen un amistoso. Así se sueltan un poco.'},
+           {speaker:'MORDECAI',col:'#00d4ff',text:'¿Un amistoso? ¿Contra quién?'},
+           {speaker:'MUSCLE MAN',col:'#88ff44',text:'¡Contra mí, bro! Un Grudgeball suave, sin rencores... por ahora.'},
+           {speaker:'RIGBY',col:'#ff8800',text:'Fácil. Ya somos pros en esto.'},
+           {speaker:'MUSCLE MAN',col:'#88ff44',text:'Eso dicen todos antes de perder contra mí. ¡A jugar!'},
+         ],
+         reward:{coins:80,text:'🎓 +80 🪙 — "Primer Partido"'},
+         unlockChar:null},
+       ]},
+      {id:'arc1',name:'BOLETOS CON CAFEÍNA',icon:'☕',img:null,
+       desc:'Un trato con un gigante frijol de café (y su traductor) para conseguir boletos VIP sale terriblemente mal. (S1E3 "Caffeinated Concert Tickets")',
+       chapters:[
+        {id:'p1a',num:1,name:'TRATO CAFEINADO',
+         bg:'diner',enemyKey:'frijol de cafe',enemyCount:1,
+         dialogColor:'#6f4e37',
+         lines:[
+           {speaker:'RIGBY',col:'#ff8800',text:'Necesito boletos VIP para el concierto de Fist Pump. Para eso necesito horas extra... y MÁS café.'},
+           {speaker:'MORDECAI',col:'#00d4ff',text:'Ya no queda ni una gota en la máquina, viejo.'},
+           {speaker:'TRADUCTOR',col:'#334455',text:'Mi cliente puede ayudarles con esa provisión. A cambio de un pequeño favor, claro.'},
+           {speaker:'FRIJOL DE CAFÉ',col:'#6f4e37',text:'¡Café!'},
+           {speaker:'RIGBY',col:'#ff8800',text:'No entendí ni una palabra del contrato, pero firmemos ya, se nos hace tarde.'},
+         ],
+         reward:{coins:140,text:'☕ +140 🪙 — "Trato Cafeinado"'},
+         unlockChar:null},
+        {id:'p1b',num:2,name:'CARRERA POR LOS BOLETOS',
+         bg:'gym',enemyKey:'frijol de cafe',enemyCount:2,
+         isBoss:true,
+         dialogColor:'#6f4e37',
+         lines:[
+           {speaker:'MORDECAI',col:'#00d4ff',text:'¡Nos robó los boletos! ¡Todo el trato era una trampa!'},
+           {speaker:'TRADUCTOR',col:'#334455',text:'Mi cliente decidió renegociar unilateralmente los términos del contrato.'},
+           {speaker:'FRIJOL DE CAFÉ',col:'#6f4e37',text:'¡CAFÉ!'},
+           {speaker:'RIGBY',col:'#ff8800',text:'Sea lo que sea que dijiste, te vamos a ganar en la cancha y en la carrera al concierto.'},
+           {speaker:'MORDECAI',col:'#00d4ff',text:'¡No hay tiempo que perder, el show empieza pronto!'},
+         ],
+         reward:{coins:190,text:'🎫 +190 🪙 — "Boletos Recuperados"'},
+         unlockChar:'skips'},
+       ]},
+      {id:'arc2',name:'LOS UNICORNIOS TIENEN QUE IRSE',icon:'🦄',img:null,
+       desc:'Un frasco de colonia "Dude Time" atrae a una manada de unicornios fiesteros. (S1E8 "The Unicorns Have Got to Go")',
+       chapters:[
+        {id:'p2a',num:1,name:'DUDE TIME',
+         bg:'house',enemyKey:'unicornios',enemyCount:1,
+         dialogColor:'#dd99ff',
+         lines:[
+           {speaker:'MORDECAI',col:'#00d4ff',text:'Le eché un poco de colonia nueva para impresionar a Margaret. Se llama "Dude Time".'},
+           {speaker:'RIGBY',col:'#ff8800',text:'Huele raro, viejo. Como a... ¿establo?'},
+           {speaker:'UNICORNIO',col:'#dd99ff',text:'¡BROOO! ¡Alguien usó Dude Time! ¡Fiesta en tu casa, ahora!'},
+           {speaker:'MORDECAI',col:'#00d4ff',text:'Espera, ¿de dónde salieron ustedes?'},
+           {speaker:'RIGBY',col:'#ff8800',text:'¡Se ven geniales! Yo digo que los dejemos quedarse.'},
+         ],
+         reward:{coins:150,text:'🦄 +150 🪙 — "Bros Inesperados"'},
+         unlockChar:null},
+        {id:'p2b',num:2,name:'CARRERA DE ELIMINACIÓN',
+         bg:'gym',enemyKey:'unicornios',enemyCount:2,
+         isBoss:true,
+         dialogColor:'#dd99ff',
+         lines:[
+           {speaker:'RIGBY',col:'#ff8800',text:'Se comieron los gomeurs de Benson, lo ataron, ¡y ahora quieren atarme A MÍ!'},
+           {speaker:'SKIPS',col:'#aaddff',text:'Solo hay una forma de deshacerse de unicornios: retarlos a una carrera de arrastre.'},
+           {speaker:'UNICORNIO',col:'#dd99ff',text:'¡BROOO! ¡Amamos las carreras! ¡Nunca decimos que no a una carrera!'},
+           {speaker:'MORDECAI',col:'#00d4ff',text:'Perfecto. Rigby, sube al auto. Skips, activa la rampa cuando yo diga.'},
+         ],
+         reward:{coins:190,text:'🏁 +190 🪙 — "Adiós, Unicornios"'},
+         unlockChar:'pops'},
+       ]},
+      {id:'arc3',name:'BROMISTA MAESTRO',icon:'☎️',
+       desc:'Mordecai y Rigby retan al mejor bromista telefónico del mundo... y terminan atrapados en 1982. (S1E9 "Prank Callers")',
+       chapters:[
+        {id:'p3a',num:1,name:'LLAMADA EQUIVOCADA',
+         bg:'house',enemyKey:'bromista maestro',enemyCount:1,
+         dialogColor:'#999999',
+         lines:[
+           {speaker:'RIGBY',col:'#ff8800',text:'El Bromista Maestro es el mejor del mundo. Creo que podemos superarlo.'},
+           {speaker:'MORDECAI',col:'#00d4ff',text:'Está bien, marca su número. Pero ten cuidado, viejo.'},
+           {speaker:'BROMISTA MAESTRO',col:'#999999',text:'¿Hola? Ustedes acaban de cometer un GRAN error, mis amigos.'},
+           {speaker:'RIGBY',col:'#ff8800',text:'¿Q-qué? ¡Espera, no cuelgues, era solo una broma!'},
+         ],
+         reward:{coins:170,text:'☎️ +170 🪙 — "Gran Error"'},
+         unlockChar:null},
+        {id:'p3b',num:2,name:'ATRAPADOS EN 1982',
+         bg:'chaos',enemyKey:'bromista maestro',enemyCount:2,
+         isBoss:true,
+         dialogColor:'#999999',
+         lines:[
+           {speaker:'MORDECAI',col:'#00d4ff',text:'Nos mandó a 1982. ¡A 1982, Rigby!'},
+           {speaker:'RIGBY',col:'#ff8800',text:'¡Al menos la música de aquí es genial!'},
+           {speaker:'BROMISTA MAESTRO',col:'#999999',text:'¡Los 80s llamaron, y quieren SU DERROTA de vuelta!'},
+           {speaker:'POPS',col:'#ffaacc',text:'¡Rápido, usen mis teléfonos celulares para superarlo en su propio juego!'},
+           {speaker:'MORDECAI',col:'#00d4ff',text:'Tienes razón. Hay que ganarle bromeando MEJOR que él.'},
+         ],
+         reward:{coins:230,text:'📼 +230 🪙 +1🎫 — "De Vuelta al Presente"',tickets:1},
+         unlockChar:'muscleman'},
+       ]},
+      {id:'arc4',name:'DOUG',icon:'🎭',
+       desc:'Rigby contrata a un temporal para que haga su trabajo... y termina perdiendo su propia identidad. (S2E15 "Temp Check")',
+       chapters:[
+        {id:'p4a',num:1,name:'EL NUEVO TEMPORAL',
+         bg:'house',enemyKey:'doug_shablowski',enemyFromChars:true,enemyCount:1,
+         dialogColor:'#aa7733',
+         lines:[
+           {speaker:'RIGBY',col:'#ff8800',text:'Estoy harto de tanto trabajo. Voy a contratar a alguien para que lo haga por mí.'},
+           {speaker:'DOUG',col:'#aa7733',text:'Nombre es Doug, señor. Ando buscando trabajo.'},
+           {speaker:'RIGBY',col:'#ff8800',text:'Perfecto. Te pago... esto. Menos la comisión por encontrarte a ti mismo.'},
+           {speaker:'DOUG',col:'#aa7733',text:'Si no le importa que lo diga, es el mejor jefe que he tenido.'},
+           {speaker:'MORDECAI',col:'#00d4ff',text:'Ese tipo nuevo cae muy bien. Demasiado bien, la verdad.'},
+         ],
+         reward:{coins:180,text:'🧳 +180 🪙 — "El Temporal"'},
+         unlockChar:null},
+        {id:'p4b',num:2,name:'EL DOPPELGÄNGER',
+         bg:'house',enemyKey:'doug_shablowski',enemyFromChars:true,enemyCount:1,
+         isBoss:true,
+         dialogColor:'#aa7733',
+         lines:[
+           {speaker:'RIGBY',col:'#ff8800',text:'¿Por qué te peinas como yo? ¿Y por qué hablas como yo?'},
+           {speaker:'DOUG',col:'#aa7733',text:'¿Despedirme? No puedes. Este es el mejor trabajo que he tenido. Me estoy convirtiendo en alguien...'},
+           {speaker:'DOUG',col:'#aa7733',text:'De hecho, soy más Rigby de lo que tú jamás fuiste... o serás.'},
+           {speaker:'MORDECAI',col:'#00d4ff',text:'El verdadero Rigby jamás me daría un abrazo. Así que tú... ¡eres el impostor!'},
+           {speaker:'RIGBY',col:'#ff8800',text:'¡Ese es MI trabajo mal pagado y MI identidad! ¡Recupérenlos!'},
+         ],
+         reward:{coins:240,text:'🎭 +240 🪙 +1🎫 — "Mi Propia Identidad"',tickets:1},
+         unlockChar:'doug_shablowski'},
+       ]},
+      {id:'arc5',name:'LA ÚLTIMA HAMBURGUESA',icon:'🍔',
+       desc:'El Ulti-Meatum solo se sirve una vez cada 100 años, y Mordecai y Rigby usan un holograma para saltarse el trabajo... con consecuencias. (S3E21 "The Best Burger in the World")',
+       chapters:[
+        {id:'p7',num:1,name:'LOS CLONES SE REBELAN',
+         bg:'diner',enemyKey:'holomordecai_and_holorigby',enemyFromChars:true,enemyCount:1,
+         isBoss:true,
+         dialogColor:'#ffaa00',
+         lines:[
+           {speaker:'RIGBY',col:'#ff8800',text:'El camión Grill \'Em Up solo pasa una vez cada 100 años. ¡Tenemos que probar el Ulti-Meatum como sea!'},
+           {speaker:'MORDECAI',col:'#00d4ff',text:'Benson no nos deja ni acercarnos hasta que terminemos TODO el trabajo atrasado de la semana.'},
+           {speaker:'RIGBY',col:'#ff8800',text:'Por suerte encontré esto limpiando la bodega de Skips: el Holograma 9000. Haremos copias nuestras para que Benson crea que seguimos trabajando.'},
+           {speaker:'MORDECAI',col:'#00d4ff',text:'Se ve rarísima esa máquina, viejo... pero está bien, hagámoslo antes de que se acaben las hamburguesas.'},
+           {speaker:'HOLOGRAMA RIGBY',col:'#ffaa00',text:'Esperen un segundo... si somos ustedes pero mejores, ¿por qué ELLOS se van a comer las hamburguesas?'},
+           {speaker:'HOLOGRAMA MORDECAI',col:'#00aaff',text:'Cierto. Nosotros hicimos el trabajo sucio mientras ellos escapaban. ¡Esos Ulti-Meatum son NUESTROS ahora!'},
+           {speaker:'RIGBY',col:'#ff8800',text:'¡¿QUÉ?! ¡Se supone que ustedes son NOSOTROS! ¡Recuperemos nuestra propia comida!'},
+         ],
+         reward:{coins:260,text:'🍔 +260 🪙 +1🎫 — "Clones Fuera de Control"',tickets:1},
+         unlockChar:'holomordecai_and_holorigby'},
+       ]},
+      {id:'arc6',name:'EL OSO DE LA MUERTE',icon:'🐻',
+       desc:'Una leyenda urbana del zoológico abandonado del Parque resulta ser completamente real. (S3E35 "Death Bear")',
+       chapters:[
+        {id:'p9',num:1,name:'LA LEYENDA ERA REAL',
+         bg:'night',enemyKey:'oso de la muerte',enemyCount:1,
+         isBoss:true,
+         dialogColor:'#5c3a1e',
+         lines:[
+           {speaker:'RIGBY',col:'#ff8800',text:'Cuentan que hace años un oso del zoológico atacó a su entrenador y nunca se fue. Le dicen el Oso de la Muerte.'},
+           {speaker:'MORDECAI',col:'#00d4ff',text:'Es solo una leyenda urbana tonta, viejo. No existe.'},
+           {speaker:'MARGARET',col:'#ff8899',text:'Si estás tan seguro, tómate una foto dentro de su jaula en el zoológico abandonado.'},
+           {speaker:'MORDECAI',col:'#00d4ff',text:'Fácil. Ni siquiera estoy nervioso. (trago saliva)'},
+           {speaker:'OSO DE LA MUERTE',col:'#5c3a1e',text:'(un rugido gutural sale de la oscuridad de la jaula)'},
+           {speaker:'RIGBY',col:'#ff8800',text:'¡TE DIJE QUE ERA REAL! ¡CORRAN!'},
+         ],
+         reward:{coins:280,text:'🐻 +280 🪙 +1🎫 — "Corrida hasta la Casa"',tickets:1},
+         unlockChar:'margaret'},
+       ]},
+      {id:'arc7',name:'HOCKEY DE PALITOS',icon:'🏒',
+       desc:'Un torneo clandestino de hockey de mesa esconde una vieja herida en el pasado de Benson. (S3E1 "Stick Hockey")',
+       chapters:[
+        {id:'p8a',num:1,name:'EL TORNEO CLANDESTINO',
+         bg:'gym',enemyKey:'chong',enemyCount:1,
+         dialogColor:'#cc2222',
+         lines:[
+           {speaker:'RIGBY',col:'#ff8800',text:'Benson vendió nuestra mesa de hockey de palitos a una tienda de segunda mano. ¡No se la merece de vuelta!'},
+           {speaker:'MORDECAI',col:'#00d4ff',text:'La rastreamos hasta este lugar... viejo, esto no se ve como una tienda de segunda mano normal.'},
+           {speaker:'CHONG',col:'#cc2222',text:'Bienvenidos al torneo. Nadie sale de aquí con su mesa... a menos que gane.'},
+           {speaker:'RIGBY',col:'#ff8800',text:'Fácil. Somos los reyes del hockey de palitos en nuestra casa.'},
+           {speaker:'CHONG',col:'#cc2222',text:'Eso dicen todos. Justo antes de perder feo.'},
+         ],
+         reward:{coins:210,text:'🏒 +210 🪙 — "Bienvenidos al Torneo"'},
+         unlockChar:null},
+        {id:'p8b',num:2,name:'EL DRAGÓN DE LA MUERTE VUELVE',
+         bg:'chaos',enemyKey:'chong',enemyCount:2,
+         isBoss:true,
+         dialogColor:'#cc2222',
+         lines:[
+           {speaker:'MORDECAI',col:'#00d4ff',text:'Rigby, no podemos más... este tipo nos está destrozando.'},
+           {speaker:'CHONG',col:'#cc2222',text:'¿Quién va a terminar el juego por ustedes ahora, perdedores?'},
+           {speaker:'BENSON',col:'#cc4400',text:'Yo lo termino, Chong. Hace diez años me quitaste a mi mejor amigo en esta misma mesa.'},
+           {speaker:'CHONG',col:'#cc2222',text:'Vaya, vaya... el Dragón de la Muerte. Pensé que te habías retirado para siempre.'},
+           {speaker:'BENSON',col:'#cc4400',text:'Me retiré. Pero esto es personal. Hoy jugamos la revancha.'},
+         ],
+         reward:{coins:320,text:'🏒 +320 🪙 +1🎫 — "El Dragón de la Muerte"',tickets:1},
+         unlockChar:'benson'},
+       ]},
+      {id:'arc8',name:'DESTRUCTOR DE MUNDOS',icon:'👹',isBossArc:true,
+       desc:'Jefe final del Presente. Un viejo videojuego arcade libera al demonio más poderoso que el Parque ha visto. (S1E2 "Just Set Up the Chairs")',
+       chapters:[
+        {id:'p5a',num:1,name:'FUERA DE SERVICIO',
+         bg:'gym',enemyKey:'destructor de mundos',enemyCount:1,
+         dialogColor:'#dd2200',
+         lines:[
+           {speaker:'RIGBY',col:'#ff8800',text:'Mira esta máquina vieja. Dice "Fuera de Servicio", pero se ve interesante.'},
+           {speaker:'MORDECAI',col:'#00d4ff',text:'Hay una nota de Skips: "NO CONECTES EL CABLE ROJO CON EL AZUL". Ni se te ocurra, Rigby.'},
+           {speaker:'RIGBY',col:'#ff8800',text:'Pfff, ¿qué tan malo puede ser? (conecta los cables de todos modos)'},
+           {speaker:'SKIPS',col:'#aaddff',text:'¡NECIOS! ¡El Destructor de Mundos nos matará a todos!'},
+         ],
+         reward:{coins:250,text:'🕹️ +250 🪙 — "No Debiste Hacer Eso"'},
+         unlockChar:null},
+        {id:'p5b',num:2,name:'EL DESTRUCTOR DE MUNDOS',
+         bg:'space',enemyKey:'destructor de mundos',enemyCount:1,
+         isBoss:true,
+         isFinalBoss:true,
+         dialogColor:'#dd2200',
+         lines:[
+           {speaker:'DESTRUCTOR DE MUNDOS',col:'#dd2200',text:'¡RAAAAAAAGH! (dispara fuego por los ojos)'},
+           {speaker:'MORDECAI',col:'#00d4ff',text:'¡Está incinerando todo el parque! ¡Tenemos que detenerlo!'},
+           {speaker:'SKIPS',col:'#aaddff',text:'Solo algo digital puede dañarlo de verdad. ¡Suban al Chef Limón!'},
+           {speaker:'RIGBY',col:'#ff8800',text:'¡Por fin un juego de arcade que sirve para algo! ¡A darle con todo!'},
+           {speaker:'MORDECAI',col:'#00d4ff',text:'¡Por el Parque! ¡Por las sillas que nunca terminamos de acomodar!'},
+         ],
+         reward:{coins:400,text:'🔥 +400 🪙 +2🎫 — "¡El Parque está Salvado!"',tickets:2},
+         unlockChar:'cj'},
+       ]},
+      {id:'arc9',name:'KLORGBANE',icon:'⚔️',isBossArc:true,
+       desc:'Contenido extra/superjefe: el archienemigo personal de Skips regresa, como cada 157 años. (Temporada 3 "Fists of Justice")',
+       chapters:[
+        {id:'p6',num:1,name:'157 AÑOS DESPUÉS',
+         bg:'chaos',enemyKey:'klorgbane',enemyCount:2,
+         isBoss:true,
+         dialogColor:'#8b0000',
+         lines:[
+           {speaker:'SKIPS',col:'#aaddff',text:'Han pasado 157 años. Klorgbane volvió, como cada vez.'},
+           {speaker:'KLORGBANE',col:'#8b0000',text:'Walks... o Skips, como te hagas llamar ahora. Es hora de nuestra danza de siempre.'},
+           {speaker:'MORDECAI',col:'#00d4ff',text:'Skips, ¿quién se supone que es este tipo?'},
+           {speaker:'SKIPS',col:'#aaddff',text:'Alguien que me quitó algo que nunca voy a recuperar. Esta vez, no peleo solo.'},
+           {speaker:'KLORGBANE',col:'#8b0000',text:'¡Cuantos más, mejor! ¡Más diversión para mí!'},
+         ],
+         reward:{coins:450,text:'⚔️ +450 🪙 +2🎫 — "157 Años Después"',tickets:2},
+         unlockChar:null},
+       ]},
     ]
   },
   past:{
     id:'past',label:'PASADO',color:'#cd7f32',bgColor:'#1a0e00',
-    intro:'Mucho antes del Parque tal como lo conocemos. Los fundadores del Grudgeball y los orígenes de todo.',
+    intro:'Dos historias que nadie conoce: el campeonato escolar donde Mordecai y Rigby ya eran un dúo imparable, y quién fue Skips muchísimo antes de todo esto.',
     isExtra:true,
     requiredPresentChapters:2,
-    chapters:[
-      {id:'pa1',num:1,name:'EL PRIMER JUEGO',
-       bg:'park',enemyKey:'doom',enemyCount:1,
-       dialogColor:'#cd7f32',
-       lines:[
-         {speaker:'SKIPS',col:'#aaddff',text:'Yo estaba allí cuando todo comenzó. El Grudgeball no siempre fue un juego limpio.'},
-         {speaker:'SKIPS',col:'#aaddff',text:'En aquellos días, cualquiera podía desafiarte. Y perder tenía consecuencias reales.'},
-         {speaker:'RIVAL ANTIGUO',col:'#cc7700',text:'¡Skips! ¡Llevas ganando siglos! ¡Esta vez te toca perder!'},
-         {speaker:'SKIPS',col:'#aaddff',text:'Nunca pierdo. Aprende las reglas antes de retar a quien las inventó.'},
-       ],
-       reward:{coins:140,text:'📜 +140 🪙 — "El Origen del Juego"'},
-       unlockChar:null},
-      {id:'pa2',num:2,name:'LA CASA DE POPS',
-       bg:'house',enemyKey:'bane',enemyCount:2,
-       dialogColor:'#ffcc44',
-       lines:[
-         {speaker:'POPS (JOVEN)',col:'#ffcc44',text:'¡Jolly good! ¡Un partido de Grudgeball en los jardines de papá!'},
-         {speaker:'POPS (JOVEN)',col:'#ffcc44',text:'Aunque... los contrincantes parecen bastante intimidantes.'},
-         {speaker:'BANE',col:'#ff6600',text:'¡El señorito Maellard nos debe dinero! ¡Pagad con una derrota!'},
-         {speaker:'POPS (JOVEN)',col:'#ffcc44',text:'¡Un caballero siempre paga sus deudas... en la cancha!'},
-       ],
-       reward:{coins:170,text:'🏡 +170 🪙 — "El Honor de los Maellard"'},
-       unlockChar:null},
-      {id:'pa3',num:3,name:'NOCHE SIN LUNA',
-       bg:'night',enemyKey:'gloom',enemyCount:2,
-       dialogColor:'#886600',
-       lines:[
-         {speaker:'SKIPS',col:'#aaddff',text:'Hubo una noche que nadie recuerda excepto yo. El Parque estuvo a punto de desaparecer para siempre.'},
-         {speaker:'GLOOM',col:'#cc00cc',text:'¡Sin luna no hay sombras, y sin sombras no hay Parque! ¡Todo será oscuridad!'},
-         {speaker:'SKIPS',col:'#aaddff',text:'Yo he visto cosas que vosotros no podríais creer. Esta noche no será diferente.'},
-         {speaker:'SKIPS',col:'#aaddff',text:'El Parque sobrevivirá. Como siempre ha sobrevivido.'},
-       ],
-       reward:{coins:200,text:'🌑 +200 🪙 — "La Noche que Salvamos Todo"'},
-       unlockChar:'techmo'},
-      {id:'pa4',num:4,name:'EL TORNEO ORIGINAL',
-       bg:'gym',enemyKey:'vortex',enemyCount:3,
-       dialogColor:'#cd7f32',
-       lines:[
-         {speaker:'SKIPS',col:'#aaddff',text:'El primer torneo oficial de Grudgeball. Yo lo gané. Y el segundo. Y el tercero.'},
-         {speaker:'POPS (JOVEN)',col:'#ffcc44',text:'¡Jolly good, Skips! ¡Qué espectáculo tan magnífico!'},
-         {speaker:'VORTEX',col:'#8800ff',text:'¡El legado de GBF empezó aquí! ¡Mi familia domina este torneo!'},
-         {speaker:'SKIPS',col:'#aaddff',text:'Tu familia llegó después. Yo estaba aquí primero. Vamos a recordártelo.'},
-       ],
-       reward:{coins:250,text:'🏆 +250 🪙 +1🎫 — "El Campeón Eterno"',tickets:1},
-       unlockChar:'don'},
-      {id:'pa5',num:5,name:'EL GUARDIÁN DESPIERTA',
-       bg:'chaos',enemyKey:'axe',enemyCount:3,
-       isBoss:true,
-       dialogColor:'#aa6600',
-       lines:[
-         {speaker:'SKIPS',col:'#aaddff',text:'Y finalmente llegó el día en que el Parque necesitó un guardián permanente.'},
-         {speaker:'SKIPS',col:'#aaddff',text:'Yo juré protegerlo. Para siempre. Un precio alto... pero valió la pena.'},
-         {speaker:'AXE',col:'#cc4400',text:'¡Antes de que te conviertas en guardián, tienes que superar esto!'},
-         {speaker:'SKIPS',col:'#aaddff',text:'He superado cosas peores. Este parque es mi hogar. Y yo... soy eterno.'},
-       ],
-       reward:{coins:350,text:'⚙️ +350 🪙 +2🎫 — "El Juramento de Skips"',tickets:2},
-       unlockChar:'gc'},
+    arcs:[
+      {id:'school',name:'CAMPEONATO ESCOLAR',icon:'🔴',
+       desc:'Mordecai y Rigby, ya el dúo de siempre, compiten en el torneo escolar de quemados.',
+       chapters:[
+        {id:'pa1',num:1,name:'EL DÚO DE SIEMPRE',
+         bg:'gym',enemyKey:'bane',enemyCount:2,
+         dialogColor:'#aa7733',
+         lines:[
+           {speaker:'MORDECAI',col:'#aa7733',text:'Torneo de quemados, otra vez. Ya sabes lo que toca, Rigby.'},
+           {speaker:'RIGBY',col:'#ff8800',text:'Arrasar como siempre. Somos el mejor dúo de esta escuela, viejo.'},
+           {speaker:'BANE',col:'#ff6600',text:'¡El Equipo Trituradora jamás pierde! Prepárense para perder, perdedores.'},
+           {speaker:'MORDECAI',col:'#aa7733',text:'Vamos a enseñarles cómo se juega de verdad.'},
+         ],
+         reward:{coins:130,text:'🔴 +130 🪙 — "El Dúo de Siempre"'},
+         unlockChar:null},
+        {id:'pa2',num:2,name:'LOS CAPITANES RIVALES',
+         bg:'gym',enemyKey:'vortex',enemyCount:2,
+         dialogColor:'#00c8ff',
+         lines:[
+           {speaker:'G.B.F. (JOVEN)',col:'#8800ff',text:'Miren nada más. Los payasos de siempre creen que pueden competir con nosotros.'},
+           {speaker:'RIGBY',col:'#ff8800',text:'¡Oye! Ya no somos unos niños. Bueno, técnicamente sí, pero eso no viene al caso.'},
+           {speaker:'MORDECAI',col:'#aa7733',text:'GBF, tu familia siempre presume mucho y gana con poco estilo.'},
+           {speaker:'G.B.F. (JOVEN)',col:'#8800ff',text:'Eso lo vamos a ver, plumas.'},
+         ],
+         reward:{coins:170,text:'🏐 +170 🪙 — "Semifinal Escolar"'},
+         unlockChar:null},
+        {id:'pa3',num:3,name:'LA GRAN FINAL',
+         bg:'gym',enemyKey:'gloom',enemyCount:3,
+         isBoss:true,
+         dialogColor:'#cc00cc',
+         lines:[
+           {speaker:'MORDECAI',col:'#aa7733',text:'La final del campeonato. Todo el año se resume a este partido.'},
+           {speaker:'RIGBY',col:'#ff8800',text:'Pase lo que pase, seguimos siendo el mejor dúo de esta escuela. Gane quien gane.'},
+           {speaker:'GLOOM',col:'#cc00cc',text:'Nadie nos quita el título. Ustedes dos son solo un capítulo más de nuestra leyenda.'},
+           {speaker:'MORDECAI',col:'#aa7733',text:'Pues hoy termina esa leyenda.'},
+           {speaker:'RIGBY',col:'#ff8800',text:'¡Por el título! ¡Y por poder presumirlo el resto del año!'},
+         ],
+         reward:{coins:260,text:'🏆 +260 🪙 +1🎫 — "Campeones Escolares"',tickets:1},
+         unlockChar:'don'},
+       ]},
+      {id:'skips',name:'SKIPS JOVEN',icon:'📜',
+       desc:'Quién fue Skips mucho, mucho antes de convertirse en leyenda.',
+       chapters:[
+        {id:'pa4',num:1,name:'EL PRIMER JUEGO',
+         bg:'park',enemyKey:'doom',enemyCount:1,
+         dialogColor:'#cd7f32',
+         lines:[
+           {speaker:'SKIPS',col:'#aaddff',text:'Yo estaba allí cuando todo comenzó. El Grudgeball no siempre fue un juego limpio.'},
+           {speaker:'SKIPS',col:'#aaddff',text:'En aquellos días, cualquiera podía desafiarte. Y perder tenía consecuencias reales.'},
+           {speaker:'RIVAL ANTIGUO',col:'#cc7700',text:'¡Skips! ¡Llevas ganando siglos! ¡Esta vez te toca perder!'},
+           {speaker:'SKIPS',col:'#aaddff',text:'Nunca pierdo. Aprende las reglas antes de retar a quien las inventó.'},
+         ],
+         reward:{coins:150,text:'📜 +150 🪙 — "El Origen del Juego"'},
+         unlockChar:'young_skips'},
+        {id:'pa5',num:2,name:'LA CASA DE LOS MAELLARD',
+         bg:'house',enemyKey:'bane',enemyCount:2,
+         dialogColor:'#ffcc44',
+         lines:[
+           {speaker:'POPS (JOVEN)',col:'#ffcc44',text:'¡Jolly good! ¡Un partido de Grudgeball en los jardines de papá!'},
+           {speaker:'POPS (JOVEN)',col:'#ffcc44',text:'Aunque... los contrincantes parecen bastante intimidantes.'},
+           {speaker:'BANE',col:'#ff6600',text:'¡El señorito Maellard nos debe dinero! ¡Que pague con una derrota!'},
+           {speaker:'POPS (JOVEN)',col:'#ffcc44',text:'¡Un caballero siempre paga sus deudas... en la cancha!'},
+           {speaker:'SKIPS',col:'#aaddff',text:'(Vigilando desde lejos) Ese niño va a estar bien. Yo me encargo de que así sea.'},
+         ],
+         reward:{coins:190,text:'🏡 +190 🪙 — "El Honor de los Maellard"'},
+         unlockChar:'techmo'},
+        {id:'pa6',num:3,name:'EL GUARDIÁN ETERNO',
+         bg:'chaos',enemyKey:'axe',enemyCount:3,
+         isBoss:true,
+         dialogColor:'#aa6600',
+         lines:[
+           {speaker:'SKIPS',col:'#aaddff',text:'Y llegó el día en que el Parque necesitó un guardián permanente.'},
+           {speaker:'SKIPS',col:'#aaddff',text:'Yo juré protegerlo. Para siempre. Un precio alto... pero valió la pena.'},
+           {speaker:'AXE',col:'#cc4400',text:'¡Antes de que te conviertas en guardián, tienes que superar esto!'},
+           {speaker:'SKIPS',col:'#aaddff',text:'He superado cosas peores. Este parque es mi hogar. Y yo... soy eterno.'},
+         ],
+         reward:{coins:350,text:'⚙️ +350 🪙 +2🎫 — "El Juramento de Skips"',tickets:2},
+         unlockChar:'gc'},
+       ]},
     ]
   },
   future:{
     id:'future',label:'FUTURO',color:'#cc44ff',bgColor:'#1a0030',
-    intro:'Años después de los eventos del Parque. Mordecai y Rigby del futuro regresan para el enfrentamiento final.',
+    intro:'Skips toma una decisión que lo cambia todo: congelar a todo el Parque durante 1.000 años para que puedan competir en el torneo de Grudgeball del futuro... y derrotar lo que se avecina.',
     requiredPresentChapters:3,
-    chapters:[
-      {id:'f1',num:1,name:'REGRESO AL PRINCIPIO',
-       bg:'space',enemyKey:'skullface',enemyCount:1,
-       dialogColor:'#cc44ff',
-       lines:[
-         {speaker:'MORDECAI (FUTURO)',col:'#00aaff',text:'Han pasado años. El Parque ya no es el mismo. Pero el Grudgeball... sigue siendo Grudgeball.'},
-         {speaker:'RIGBY (FUTURO)',col:'#ffaa00',text:'¿Por qué tenemos que volver al principio? ¡Yo ya superé esto!'},
-         {speaker:'SKULLFACE',col:'#222244',text:'¡DEATH PUNCH! ¡Los fantasmas del pasado nunca descansan!'},
-         {speaker:'MORDECAI (FUTURO)',col:'#00aaff',text:'El pasado siempre vuelve. Vamos a enfrentarlo de una vez.'},
-       ],
-       reward:{coins:200,text:'🌌 +200 🪙 — "Regreso al Origen"'},
-       unlockChar:null},
-      {id:'f2',num:2,name:'ECOS DEL CAOS',
-       bg:'chaos',enemyKey:'gloom',enemyCount:2,
-       dialogColor:'#8800ff',
-       lines:[
-         {speaker:'RIGBY (FUTURO)',col:'#ffaa00',text:'La Chaosphere. Este lugar siempre me dio pesadillas.'},
-         {speaker:'GLOOM',col:'#cc00cc',text:'La niebla del futuro es más densa. ¡No veréis el balón hasta que sea demasiado tarde!'},
-         {speaker:'MORDECAI (FUTURO)',col:'#00aaff',text:'En el futuro aprendemos a jugar a ciegas. No nos asusta la niebla.'},
-         {speaker:'SKIPS',col:'#aaddff',text:'(Por comunicador) Confío en vosotros. Moved las piernas.'},
-       ],
-       reward:{coins:240,text:'💜 +240 🪙 — "A Través del Caos"'},
-       unlockChar:null},
-      {id:'f3',num:3,name:'ÚLTIMO TORNEO',
-       bg:'roof',enemyKey:'vortex',enemyCount:3,
-       dialogColor:'#ff8800',
-       lines:[
-         {speaker:'MORDECAI (FUTURO)',col:'#00aaff',text:'El último torneo antes del enfrentamiento final. Si perdemos aquí, todo termina.'},
-         {speaker:'RIGBY (FUTURO)',col:'#ffaa00',text:'¡Oye, recuerda aquella vez que ganamos el torneo mundial de video-juegos!'},
-         {speaker:'MORDECAI (FUTURO)',col:'#00aaff',text:'Rigby. Foco.'},
-         {speaker:'RIGBY (FUTURO)',col:'#ffaa00',text:'...Sí. Foco. Vamos a ganar esto.'},
-         {speaker:'VORTEX',col:'#8800ff',text:'El Vórtice del Futuro os absorbe a los dos. ¡No hay escapatoria!'},
-       ],
-       reward:{coins:280,text:'🏆 +280 🪙 +1🎫 — "Semifinal del Destino"',tickets:1},
-       unlockChar:'hi5ghost'},
-      {id:'f4',num:4,name:'SINGULARIDAD',
-       bg:'space',enemyKey:'doom',enemyCount:3,
-       isBoss:true,
-       dialogColor:'#440044',
-       lines:[
-         {speaker:'MORDECAI (FUTURO)',col:'#00aaff',text:'Anti-Pops. El final del universo hecho persona. O... lo que sea.'},
-         {speaker:'RIGBY (FUTURO)',col:'#ffaa00',text:'¿Podemos ganarle en Grudgeball?'},
-         {speaker:'ANTI-POPS',col:'#440044',text:'La Singularidad llega. Todo termina. Incluso el Grudgeball.'},
-         {speaker:'POPS',col:'#ffaacc',text:'(Desde lejos) ¡Lo bueno siempre gana, queridos amigos!'},
-         {speaker:'MORDECAI (FUTURO)',col:'#00aaff',text:'Por Pops. Por el Parque. Por todos nosotros. ¡VAMOS!'},
-       ],
-       reward:{coins:500,text:'✨ +500 🪙 +3🎫 — "¡El Fin del Todo... Ganamos!"',tickets:3},
-       isFinalBoss:true,
-       unlockChar:'gc'},
+    arcs:[
+      {id:'freeze',name:'MIL AÑOS',icon:'🚀',isBossArc:true,
+       desc:'Congelados por Skips para llegar al torneo del futuro y enfrentar lo que se avecina.',
+       chapters:[
+        {id:'f1',num:1,name:'LA DECISIÓN DE SKIPS',
+         bg:'night',enemyKey:'gloom',enemyCount:2,
+         dialogColor:'#00d4ff',
+         lines:[
+           {speaker:'SKIPS',col:'#aaddff',text:'Escúchenme bien. Lo que se acerca no se puede vencer ahora. Solo en el futuro, en el torneo, tendremos una oportunidad.'},
+           {speaker:'MORDECAI',col:'#00c8ff',text:'¿De qué estás hablando, Skips?'},
+           {speaker:'SKIPS',col:'#aaddff',text:'Voy a congelarlos. A todos. Durante mil años. Cuando despierten, el torneo los estará esperando.'},
+           {speaker:'RIGBY',col:'#ff8800',text:'¿MIL AÑOS? ¡Ni siquiera he terminado mi videojuego!'},
+           {speaker:'GLOOM',col:'#cc00cc',text:'¡La oscuridad ya viene por ustedes! ¡No hay tiempo que perder!'},
+           {speaker:'SKIPS',col:'#aaddff',text:'Por eso mismo. Confíen en mí una última vez.'},
+         ],
+         reward:{coins:220,text:'❄️ +220 🪙 — "La Última Noche"'},
+         unlockChar:null},
+        {id:'f2',num:2,name:'MIL AÑOS DESPUÉS',
+         bg:'space',enemyKey:'skullface',enemyCount:1,
+         dialogColor:'#cc44ff',
+         lines:[
+           {speaker:'MORDECAI (FUTURO)',col:'#00aaff',text:'...¿Cuánto tiempo pasó? Se siente como si hubiera parpadeado.'},
+           {speaker:'RIGBY (FUTURO)',col:'#ffaa00',text:'Mil años, dijo Skips. MIL. Necesito saber si internet sigue funcionando.'},
+           {speaker:'SKULLFACE',col:'#222244',text:'¡Bienvenidos al futuro, dormilones! ¡DEATH PUNCH de bienvenida!'},
+           {speaker:'MORDECAI (FUTURO)',col:'#00aaff',text:'Genial. Ni cinco minutos despiertos y ya nos atacan.'},
+           {speaker:'RIGBY (FUTURO)',col:'#ffaa00',text:'Al menos el Grudgeball no cambió. Vamos a recordarles cómo se juega.'},
+         ],
+         reward:{coins:260,text:'🧊 +260 🪙 — "El Despertar"'},
+         unlockChar:'future_rigby'},
+        {id:'f3',num:3,name:'EL TORNEO DEL FUTURO',
+         bg:'chaos',enemyKey:'vortex',enemyCount:3,
+         dialogColor:'#8800ff',
+         lines:[
+           {speaker:'MORDECAI (FUTURO)',col:'#00aaff',text:'El torneo por el que Skips nos congeló. Tiene que ser este.'},
+           {speaker:'VORTEX',col:'#8800ff',text:'¡El linaje de los Ferguson sigue reinando mil años después! ¡Nada ha cambiado, dormilones!'},
+           {speaker:'RIGBY (FUTURO)',col:'#ffaa00',text:'¡¿Todavía siguen con eso?! ¡Su familia necesita un hobby nuevo, en serio!'},
+           {speaker:'MORDECAI (FUTURO)',col:'#00aaff',text:'Ganemos esto. Por Skips. Por todo lo que sacrificó por nosotros.'},
+         ],
+         reward:{coins:300,text:'🏆 +300 🪙 +1🎫 — "Semifinal del Milenio"',tickets:1},
+         unlockChar:'future_mordecai'},
+        {id:'f4',num:4,name:'ALIADOS DEL FUTURO',
+         bg:'gym',enemyKey:'bane',enemyCount:3,
+         dialogColor:'#ff8800',
+         lines:[
+           {speaker:'RIGBY (FUTURO)',col:'#ffaa00',text:'Espera... ¿ese de ahí no es...?'},
+           {speaker:'SKIPS (FUTURO)',col:'#eeddaa',text:'Sí. Sigo aquí. Sigo siendo el guardián. Alguien tenía que vigilar durante mil años, ¿no?'},
+           {speaker:'MORDECAI (FUTURO)',col:'#00aaff',text:'¡SKIPS! ¡Pensé que solo nos habías congelado a nosotros!'},
+           {speaker:'SKIPS (FUTURO)',col:'#eeddaa',text:'Yo elegí quedarme despierto. Alguien tenía que preparar el camino para cuando llegara este momento.'},
+           {speaker:'BANE',col:'#ff6600',text:'¡Los Bros de Músculo nunca mueren, solo evolucionan! ¡Prepárense!'},
+         ],
+         reward:{coins:340,text:'🤝 +340 🪙 +1🎫 — "El Guardián Nunca Se Fue"',tickets:1},
+         unlockChar:'future_skips'},
+        {id:'f5',num:5,name:'EL ENFRENTAMIENTO FINAL',
+         bg:'space',enemyKey:'anti-pops',enemyCount:3,
+         isBoss:true,
+         isFinalBoss:true,
+         dialogColor:'#440044',
+         lines:[
+           {speaker:'MORDECAI (FUTURO)',col:'#00aaff',text:'Mil años de espera... todo se reduce a esto.'},
+           {speaker:'ANTI-POPS',col:'#440044',text:'La Singularidad siempre gana al final. Ustedes solo retrasaron lo inevitable.'},
+           {speaker:'RIGBY (FUTURO)',col:'#ffaa00',text:'¿Sabes qué? Estoy cansado de villanos cósmicos amenazando el Grudgeball. ¡SE ACABÓ!'},
+           {speaker:'SKIPS (FUTURO)',col:'#eeddaa',text:'Mil años protegiendo este momento. No voy a fallar ahora.'},
+           {speaker:'POPS',col:'#ffaacc',text:'(Desde algún lugar en el tiempo) ¡Lo bueno siempre gana, queridos amigos!'},
+           {speaker:'MORDECAI (FUTURO)',col:'#00aaff',text:'Por Skips. Por mil años de sacrificio. Por el Parque. ¡VAMOS!'},
+         ],
+         reward:{coins:550,text:'✨ +550 🪙 +3🎫 — "Mil Años Después... Ganamos"',tickets:3},
+         unlockChar:'gc'},
+       ]},
     ]
   }
 };
 
 // State helpers
-function storyArcKey(arcId){return 'storyDone_'+arcId;}
-function storyChapDone(arcId,chapId){return sv.storyProgress&&sv.storyProgress[arcId+'_'+chapId];}
-function storyMarkDone(arcId,chapId){if(!sv.storyProgress)sv.storyProgress={};sv.storyProgress[arcId+'_'+chapId]=true;}
-function storyArcDoneCount(arcId){const arc=STORY_ARCS[arcId];if(!arc)return 0;return arc.chapters.filter(c=>storyChapDone(arcId,c.id)).length;}
-function futureLocked(){return storyArcDoneCount('present')<(STORY_ARCS.future.requiredPresentChapters||3);}
-function pastLocked(){return storyArcDoneCount('present')<(STORY_ARCS.past.requiredPresentChapters||2);}
+// ── State helpers (Saga → Arco → Capítulo) ──────────────────
+function storyChapDone(sagaId,chapId){return sv.storyProgress&&sv.storyProgress[sagaId+'_'+chapId];}
+function storyMarkDone(sagaId,chapId){if(!sv.storyProgress)sv.storyProgress={};sv.storyProgress[sagaId+'_'+chapId]=true;}
+function sagaAllChapters(sagaId){const saga=STORY_SAGAS[sagaId];if(!saga)return[];return saga.arcs.flatMap(a=>a.chapters);}
+function storySagaDoneCount(sagaId){return sagaAllChapters(sagaId).filter(c=>storyChapDone(sagaId,c.id)).length;}
+// Busca un capítulo por id dentro de una saga, sin importar en qué arco esté (los ids de capítulo son únicos en todo el archivo).
+function findStoryChapter(sagaId,chapId){const saga=STORY_SAGAS[sagaId];if(!saga)return null;for(const arc of saga.arcs){const c=arc.chapters.find(x=>x.id===chapId);if(c)return{chap:c,arc};}return null;}
+function arcDoneCount(sagaId,arcObjId){const saga=STORY_SAGAS[sagaId];const arc=saga&&saga.arcs.find(a=>a.id===arcObjId);if(!arc)return 0;return arc.chapters.filter(c=>storyChapDone(sagaId,c.id)).length;}
+// Un arco está bloqueado hasta completar TODOS los capítulos del arco anterior en la misma saga.
+function arcLocked(sagaId,arcIdx){if(arcIdx===0)return false;const saga=STORY_SAGAS[sagaId];const prevArc=saga.arcs[arcIdx-1];return arcDoneCount(sagaId,prevArc.id)<prevArc.chapters.length;}
+function futureLocked(){return storySagaDoneCount('present')<(STORY_SAGAS.future.requiredPresentChapters||3);}
+function pastLocked(){return storySagaDoneCount('present')<(STORY_SAGAS.past.requiredPresentChapters||2);}
 
-// ── Arc Select Screen ──────────────────────────────────────
+// ── Saga Select Screen (Presente / Pasado / Futuro) ─────────
 function buildStoryArcScreen(){
   const el=$$('storyArcCoins');if(el)el.textContent='🪙 '+(sv.coins||0);
   // Present progress
   const pp=$$('arcPresentProgress');
-  if(pp){const done=storyArcDoneCount('present'),total=STORY_ARCS.present.chapters.length;
+  if(pp){const done=storySagaDoneCount('present'),total=sagaAllChapters('present').length;
     const bar='█'.repeat(done)+'░'.repeat(total-done);
     pp.innerHTML=`PROGRESO: ${bar} ${done}/${total}`;pp.style.color=done===total?'#00ff88':'#006688';}
-  // Past arc (extra/optional)
+  // Past saga (extra/optional)
   const paCard=$$('arcPastCard');const paLock=$$('arcPastLockIcon');const paProgress=$$('arcPastProgress');
   const pLocked=pastLocked();
   if(paCard){paCard.style.opacity=pLocked?'0.4':'1';paCard.style.cursor=pLocked?'not-allowed':'pointer';}
   if(paLock){paLock.innerHTML=pLocked?'🔒':'▶';paLock.style.fontSize=pLocked?'22px':'20px';}
-  if(paProgress){const done=storyArcDoneCount('past'),total=STORY_ARCS.past.chapters.length;
-    if(pLocked){paProgress.innerHTML=`🔒 Completa ${STORY_ARCS.past.requiredPresentChapters} caps. del Presente`;paProgress.style.color='#553300';}
+  if(paProgress){const done=storySagaDoneCount('past'),total=sagaAllChapters('past').length;
+    if(pLocked){paProgress.innerHTML=`🔒 Completa ${STORY_SAGAS.past.requiredPresentChapters} caps. del Presente`;paProgress.style.color='#553300';}
     else{const bar='█'.repeat(done)+'░'.repeat(total-done);paProgress.innerHTML=`PROGRESO: ${bar} ${done}/${total}`;paProgress.style.color=done===total?'#ffaa44':'#775522';}}
-  // Future lock/progress
+  // Future saga lock/progress
   const fp=$$('arcFutureProgress');const li=$$('arcFutureLockIcon');
   const locked=futureLocked();
-  if(fp){const done=storyArcDoneCount('future'),total=STORY_ARCS.future.chapters.length;
-    if(locked){fp.innerHTML=`🔒 Completa ${STORY_ARCS.future.requiredPresentChapters} caps. del Presente`;fp.style.color='#441166';}
+  if(fp){const done=storySagaDoneCount('future'),total=sagaAllChapters('future').length;
+    if(locked){fp.innerHTML=`🔒 Completa ${STORY_SAGAS.future.requiredPresentChapters} caps. del Presente`;fp.style.color='#441166';}
     else{const bar='█'.repeat(done)+'░'.repeat(total-done);fp.innerHTML=`PROGRESO: ${bar} ${done}/${total}`;fp.style.color=done===total?'#ff88ff':'#4a2288';}}
   const fc=$$('arcFutureCard');
   if(fc){fc.style.opacity=locked?'0.45':'1';fc.style.cursor=locked?'not-allowed':'pointer';
     if(li){li.innerHTML=locked?'🔒':'▶';li.style.fontSize=locked?'22px':'20px';}}
 }
 
-function selectArc(arcId){
-  if(arcId==='future'&&futureLocked()){toast('🔒 Completa '+STORY_ARCS.future.requiredPresentChapters+' caps. del Presente primero','#cc44ff');return;}
-  if(arcId==='past'&&pastLocked()){toast('🔒 Completa '+STORY_ARCS.past.requiredPresentChapters+' caps. del Presente primero','#cd7f32');return;}
-  buildStoryMapScreen(arcId);show('sStoryMap');
+function selectArc(sagaId){
+  if(sagaId==='future'&&futureLocked()){toast('🔒 Completa '+STORY_SAGAS.future.requiredPresentChapters+' caps. del Presente primero','#cc44ff');return;}
+  if(sagaId==='past'&&pastLocked()){toast('🔒 Completa '+STORY_SAGAS.past.requiredPresentChapters+' caps. del Presente primero','#cd7f32');return;}
+  buildStoryArcListScreen(sagaId);show('sStoryArcs');
 }
 
-// ── Chapter Map Screen ─────────────────────────────────────
-function buildStoryMapScreen(arcId){
-  const arc=STORY_ARCS[arcId];if(!arc)return;
+// ── Arc List Screen (arcos dentro de una saga) ──────────────
+let _currentStorySagaId='';
+function buildStoryArcListScreen(sagaId){
+  _currentStorySagaId=sagaId;
+  const saga=STORY_SAGAS[sagaId];if(!saga)return;
+  const hdr=$$('storyArcsTitle');
+  if(hdr){hdr.textContent=saga.label;hdr.style.color=saga.color;hdr.style.textShadow='0 0 14px '+saga.color;}
+  const mc=$$('storyArcsCoins');if(mc)mc.textContent='🪙 '+(sv.coins||0);
+  const cont=$$('storyArcsList');if(!cont)return;
+  const ms=$$('sStoryArcs');
+  if(ms)ms.style.background=sagaId==='future'?'radial-gradient(ellipse at 50% 0%,#1a0030,#04040f 70%)':sagaId==='past'?'radial-gradient(ellipse at 50% 0%,#1a0e00,#04040f 70%)':'radial-gradient(ellipse at 50% 0%,#001828,#04040f 70%)';
+  cont.innerHTML='';
+  const intro=document.createElement('div');
+  intro.style.cssText=`font-size:7px;color:${saga.color}55;line-height:2;text-align:center;padding:8px 12px 16px;border-bottom:1px solid ${saga.color}22;margin-bottom:4px;`;
+  intro.textContent=saga.intro;cont.appendChild(intro);
+  saga.arcs.forEach((arcObj,idx)=>{
+    const done=arcDoneCount(sagaId,arcObj.id),total=arcObj.chapters.length;
+    const complete=done===total;
+    const locked=arcLocked(sagaId,idx);
+    const card=document.createElement('div');
+    const accentCol=complete?'#00ff88':locked?'#222':saga.color;
+    const bgCol=complete?'rgba(0,40,0,.7)':locked?'rgba(5,5,10,.7)':'rgba(10,5,25,.85)';
+    card.style.cssText=`border:2px solid ${accentCol};border-radius:12px;overflow:hidden;background:${bgCol};cursor:${locked?'not-allowed':'pointer'};transition:all .16s;display:flex;align-items:stretch;margin-bottom:10px;`;
+    if(!locked){card.onmouseenter=()=>{card.style.transform='translateX(4px)';card.style.boxShadow='0 0 22px '+accentCol+'66';};card.onmouseleave=()=>{card.style.transform='';card.style.boxShadow='';};
+      card.onclick=()=>{buildStoryMapScreen(sagaId,arcObj.id);show('sStoryMap');};}
+    const icon=document.createElement('div');
+    icon.style.cssText=`width:64px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:28px;background:${accentCol}22;border-right:2px solid ${accentCol}44;`;
+    icon.textContent=locked?'🔒':(arcObj.icon||'📖');
+    const body=document.createElement('div');
+    body.style.cssText='flex:1;padding:12px 14px;';
+    const bossTag=arcObj.isBossArc?`<span style="font-size:5px;color:#ff4444;border:1px solid #ff4444;padding:1px 5px;border-radius:3px;margin-left:6px;vertical-align:middle;">JEFE</span>`:'';
+    body.innerHTML=`<div style="font-size:9px;color:${locked?'#333':accentCol};letter-spacing:1px;margin-bottom:5px;">${arcObj.name}${bossTag}</div>
+      <div style="font-size:6px;color:${locked?'#222':'#667'};line-height:1.8;">${locked?'Completa el arco anterior para desbloquear.':(arcObj.desc||'')}</div>
+      <div style="font-size:6px;color:${complete?'#00ff88':'#667'};margin-top:5px;">${locked?'':'PROGRESO: '+done+'/'+total+(complete?' ✔':'')}</div>`;
+    const arrow=document.createElement('div');
+    arrow.style.cssText=`width:36px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:16px;color:${accentCol}66;`;
+    arrow.textContent=locked?'':'▶';
+    card.appendChild(icon);card.appendChild(body);card.appendChild(arrow);
+    cont.appendChild(card);
+  });
+}
+
+// ── Chapter Map Screen (capítulos dentro de un arco) ────────
+function buildStoryMapScreen(sagaId,arcObjId){
+  const saga=STORY_SAGAS[sagaId];if(!saga)return;
+  const arcObj=saga.arcs.find(a=>a.id===arcObjId);if(!arcObj)return;
+  _currentStorySagaId=sagaId;
   const hdr=$$('storyMapTitle');
-  if(hdr){hdr.textContent=arc.label;hdr.style.color=arc.color;hdr.style.textShadow='0 0 14px '+arc.color;}
+  if(hdr){hdr.textContent=arcObj.name;hdr.style.color=saga.color;hdr.style.textShadow='0 0 14px '+saga.color;}
   const mc=$$('storyMapCoins');if(mc)mc.textContent='🪙 '+(sv.coins||0);
   const cont=$$('storyMapChapters');if(!cont)return;
-  // Background tint the map screen per arc
+  // Background tint the map screen per saga
   const ms=$$('sStoryMap');
-  if(ms)ms.style.background=arcId==='future'?'radial-gradient(ellipse at 50% 0%,#1a0030,#04040f 70%)':arcId==='past'?'radial-gradient(ellipse at 50% 0%,#1a0e00,#04040f 70%)':'radial-gradient(ellipse at 50% 0%,#001828,#04040f 70%)';
+  if(ms)ms.style.background=sagaId==='future'?'radial-gradient(ellipse at 50% 0%,#1a0030,#04040f 70%)':sagaId==='past'?'radial-gradient(ellipse at 50% 0%,#1a0e00,#04040f 70%)':'radial-gradient(ellipse at 50% 0%,#001828,#04040f 70%)';
   cont.innerHTML='';
-  // Intro card
+  // Intro card (descripción del arco)
   const intro=document.createElement('div');
-  intro.style.cssText=`font-size:7px;color:${arc.color}55;line-height:2;text-align:center;padding:8px 12px 16px;border-bottom:1px solid ${arc.color}22;margin-bottom:4px;`;
-  intro.textContent=arc.intro;cont.appendChild(intro);
-  arc.chapters.forEach((chap,idx)=>{
-    const done=storyChapDone(arcId,chap.id);
-    const prevDone=idx===0||storyChapDone(arcId,arc.chapters[idx-1].id);
+  intro.style.cssText=`font-size:7px;color:${saga.color}55;line-height:2;text-align:center;padding:8px 12px 16px;border-bottom:1px solid ${saga.color}22;margin-bottom:4px;`;
+  intro.textContent=arcObj.desc||saga.intro;cont.appendChild(intro);
+  arcObj.chapters.forEach((chap,idx)=>{
+    const done=storyChapDone(sagaId,chap.id);
+    const prevDone=idx===0||storyChapDone(sagaId,arcObj.chapters[idx-1].id);
     const locked=!prevDone&&!done;
     const card=document.createElement('div');
-    const accentCol=done?'#00ff88':locked?'#222':arc.color;
+    const accentCol=done?'#00ff88':locked?'#222':saga.color;
     const bgCol=done?'rgba(0,40,0,.7)':locked?'rgba(5,5,10,.7)':'rgba(10,5,25,.85)';
     card.style.cssText=`border:2px solid ${accentCol};border-radius:12px;overflow:hidden;background:${bgCol};cursor:${locked?'not-allowed':'pointer'};transition:all .16s;display:flex;align-items:stretch;`;
     if(!locked){card.onmouseenter=()=>{card.style.transform='translateX(4px)';card.style.boxShadow='0 0 22px '+accentCol+'66';};card.onmouseleave=()=>{card.style.transform='';card.style.boxShadow='';};
-      card.onclick=()=>openStoryChapter(arcId,chap.id);}
+      card.onclick=()=>openStoryChapter(sagaId,arcObj.id,chap.id);}
     const numBadge=document.createElement('div');
     numBadge.style.cssText=`width:56px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:${accentCol}22;gap:4px;padding:10px 0;border-right:2px solid ${accentCol}44;`;
     numBadge.innerHTML=`<div style="font-size:7px;color:${accentCol};letter-spacing:1px;">CAP.</div><div style="font-size:18px;color:${accentCol};text-shadow:0 0 10px ${accentCol};font-family:'Press Start 2P',monospace;">${String(chap.num).padStart(2,'0')}</div>${done?'<div style="font-size:14px;">✅</div>':locked?'<div style="font-size:16px;color:#333;">🔒</div>':chap.isBoss?'<div style="font-size:14px;">💀</div>':''}`;
@@ -7569,24 +7881,34 @@ function buildStoryMapScreen(arcId){
 }
 
 // ── Open chapter → dialog ──────────────────────────────────
-let _storyArcId='',_storyChapId='',_dialogIdx=0;
-function openStoryChapter(arcId,chapId){
-  _storyArcId=arcId;_storyChapId=chapId;_dialogIdx=0;
-  const arc=STORY_ARCS[arcId],chap=arc.chapters.find(c=>c.id===chapId);if(!chap)return;
+let _storySagaId='',_storyArcObjId='',_storyChapId='',_dialogIdx=0;
+function openStoryChapter(sagaId,arcObjId,chapId){
+  _storySagaId=sagaId;_storyArcObjId=arcObjId;_storyChapId=chapId;_dialogIdx=0;
+  const saga=STORY_SAGAS[sagaId];const found=findStoryChapter(sagaId,chapId);if(!found)return;
+  const chap=found.chap,arcObj=found.arc;
   // Set up dialog screen appearance
   const bgMap={park:'park',house:'house',space:'space',gym:'gym',diner:'diner',chaos:'chaos',roof:'roof',night:'night'};
   const bgDef=ARENA_BACKGROUNDS.find(b=>b.id===(bgMap[chap.bg]||chap.bg))||ARENA_BACKGROUNDS[0];
   const dbg=$$('dialogBg');if(dbg)dbg.style.backgroundImage=`url('${bgDef.url}')`;
   const dbox=$$('dialogBox');if(dbox){dbox.style.borderColor=chap.dialogColor;dbox.style.boxShadow='0 0 30px '+chap.dialogColor+'44';}
   const dBtn=$$('dialogNextBtn');if(dBtn){dBtn.style.borderColor=chap.dialogColor;dBtn.style.color=chap.dialogColor;dBtn.style.background='rgba(0,0,0,.7)';}
-  $$('dialogArcLabel').style.color=arc.color;$$('dialogArcLabel').textContent=arc.label;
+  $$('dialogArcLabel').style.color=saga.color;$$('dialogArcLabel').textContent=saga.label+' · '+arcObj.name;
   $$('dialogChapterNum').textContent='CAPÍTULO '+String(chap.num).padStart(2,'0');
   $$('dialogChapterName').textContent=chap.name;
-  // Enemy visual
+  // Enemy visual: si el capítulo usa un personaje real (enemyFromChars) toma su arte de CHARS;
+  // si no, usa ENEMY_DEFS. Si no hay imagen disponible (villano sin arte todavía), muestra un ícono genérico.
   const eArea=$$('dialogEnemyArea');
-  if(eArea){const enemyDef=ENEMY_DEFS.find(e=>e.name.toLowerCase()===chap.enemyKey)||ENEMY_DEFS[0];
-    eArea.innerHTML=`<img src="${enemyDef.img}" style="width:90px;height:90px;object-fit:contain;filter:drop-shadow(0 0 18px ${chap.dialogColor});animation:dialogEnemyIn .5s cubic-bezier(.17,.67,.52,1.5);"><div style="font-size:7px;color:${chap.dialogColor};margin-top:6px;text-shadow:0 0 8px ${chap.dialogColor};">${enemyDef.name.toUpperCase()}</div>`;
-    eArea.style.display='block';}
+  if(eArea){
+    if(chap.enemyFromChars&&CHARS[chap.enemyKey]){
+      const cd=CHARS[chap.enemyKey];
+      eArea.innerHTML=`<img src="${cd.icon||cd.img}" style="width:90px;height:90px;object-fit:contain;filter:drop-shadow(0 0 18px ${chap.dialogColor});animation:dialogEnemyIn .5s cubic-bezier(.17,.67,.52,1.5);"><div style="font-size:7px;color:${chap.dialogColor};margin-top:6px;text-shadow:0 0 8px ${chap.dialogColor};">${(cd.nameEs||cd.name).toUpperCase()}</div>`;
+    }else{
+      const enemyDef=ENEMY_DEFS.find(e=>e.name.toLowerCase()===chap.enemyKey)||ENEMY_DEFS[0];
+      const imgHtml=enemyDef.img?`<img src="${enemyDef.img}" style="width:90px;height:90px;object-fit:contain;filter:drop-shadow(0 0 18px ${chap.dialogColor});animation:dialogEnemyIn .5s cubic-bezier(.17,.67,.52,1.5);">`:`<div style="font-size:52px;filter:drop-shadow(0 0 18px ${chap.dialogColor});">❓</div>`;
+      eArea.innerHTML=`${imgHtml}<div style="font-size:7px;color:${chap.dialogColor};margin-top:6px;text-shadow:0 0 8px ${chap.dialogColor};">${enemyDef.name.toUpperCase()}</div>`;
+    }
+    eArea.style.display='block';
+  }
   renderDialogLine(chap);
   show('sStoryDialog');
 }
@@ -7603,16 +7925,19 @@ function renderDialogLine(chap){
     else{dBtn.textContent='SIGUIENTE ▶';dBtn.style.background='rgba(0,0,0,.7)';}}
 }
 function storyDialogNext(){
-  const arc=STORY_ARCS[_storyArcId],chap=arc&&arc.chapters.find(c=>c.id===_storyChapId);if(!chap)return;
+  const found=findStoryChapter(_storySagaId,_storyChapId);if(!found)return;
+  const chap=found.chap;
   if(_dialogIdx<chap.lines.length-1){_dialogIdx++;renderDialogLine(chap);}
-  else{launchStoryBattle(_storyArcId,_storyChapId);}
+  else{launchStoryBattle(_storySagaId,_storyArcObjId,_storyChapId);}
 }
-function launchStoryBattle(arcId,chapId){
-  const arc=STORY_ARCS[arcId],chap=arc.chapters.find(c=>c.id===chapId);if(!chap)return;
-  sv.gameMode='story';sv._storyArcId=arcId;sv._storyChapId=chapId;
+function launchStoryBattle(sagaId,arcObjId,chapId){
+  const found=findStoryChapter(sagaId,chapId);if(!found)return;
+  const chap=found.chap;
+  sv.gameMode='story';sv._storyArcId=sagaId;sv._storyArcObjId=arcObjId;sv._storyChapId=chapId;
   show('sChar');buildCharSelect();
   // Override startBattle to use chapter-specific enemies
   sv._storyEnemyKey=chap.enemyKey;sv._storyEnemyCount=chap.enemyCount||3;sv._storyBgKey=chap.bg;
+  sv._storyEnemyFromChars=!!chap.enemyFromChars;
 }
 
 // (story chapter logic is integrated directly into startBattle and endGame above)
