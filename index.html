@@ -1714,16 +1714,16 @@ body.mode-pc #sModes > *{
       </div>
     </div>
     <!-- ARC: THE LOST TAPES -->
-    <div onclick="selectArc('lostTapes')" style="width:100%;max-width:500px;border:3px solid #ffee00;border-radius:16px;overflow:hidden;cursor:pointer;transition:all .18s;background:linear-gradient(145deg,#0a0a00,#050500);box-shadow:0 0 30px rgba(255,238,0,.15);" onmouseenter="this.style.boxShadow='0 0 50px rgba(255,238,0,.4)';this.style.transform='translateY(-3px)'" onmouseleave="this.style.boxShadow='0 0 30px rgba(255,238,0,.15)';this.style.transform=''">
-      <div style="position:absolute;top:8px;right:52px;font-size:5px;color:#ffee00;border:1px solid #ffee0088;border-radius:4px;padding:2px 6px;letter-spacing:1px;background:rgba(20,20,0,.8);">2026</div>
+    <div onclick="selectArc('lostTapes')" style="width:100%;max-width:500px;border:3px solid #aaeeff;border-radius:16px;overflow:hidden;cursor:pointer;transition:all .18s;background:linear-gradient(145deg,#001620,#00080c);box-shadow:0 0 30px rgba(170,238,255,.15);" onmouseenter="this.style.boxShadow='0 0 50px rgba(170,238,255,.4)';this.style.transform='translateY(-3px)'" onmouseleave="this.style.boxShadow='0 0 30px rgba(170,238,255,.15)';this.style.transform=''">
+      <div style="position:absolute;top:8px;right:52px;font-size:5px;color:#aaeeff;border:1px solid #aaeeff88;border-radius:4px;padding:2px 6px;letter-spacing:1px;background:rgba(0,20,25,.8);">2026</div>
       <div style="display:flex;align-items:stretch;">
         <div style="width:90px;flex-shrink:0;background:linear-gradient(180deg,#2a2a00,#111100);display:flex;align-items:center;justify-content:center;font-size:48px;padding:16px 0;">📼</div>
         <div style="flex:1;padding:14px 16px;">
-          <div style="font-size:11px;color:#ffee00;text-shadow:0 0 10px #ffee00;letter-spacing:2px;margin-bottom:5px;">THE LOST TAPES</div>
+          <div style="font-size:11px;color:#aaeeff;text-shadow:0 0 10px #aaeeff;letter-spacing:2px;margin-bottom:5px;">THE LOST TAPES</div>
           <div style="font-size:6px;color:#888800;line-height:1.9;margin-bottom:8px;">La secuela oficial de 2026. Cintas de VHS con episodios que nunca llegaron a emitirse. La pandilla del Parque vuelve.</div>
           <div id="arcLostTapesProgress" style="font-size:6px;color:#666600;"></div>
         </div>
-        <div style="width:44px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:20px;color:#ffee0055;">▶</div>
+        <div style="width:44px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:20px;color:#aaeeff55;">▶</div>
       </div>
     </div>
     <!-- ARC: EVENTOS -->
@@ -2953,7 +2953,7 @@ let currentBgIndex=0,currentBgImg=null,currentFloorImg=null;
 //   icon  → displayed in the grid/roster squares (the dedicated icon image)
 //   img   → the in-game sprite (rendered as a square on the canvas)
 //   skins → array of skin objects (each may have their own img / sprites)
-function mkSprites(idle,walk,throwImg,shield,hurt,superImg,death){
+function mkSprites(idle,walk,throwImg,shield,hurt,superImg,death,victory){
   return {
     idle:idle||null,
     walk:walk||walk||idle||null,
@@ -2961,7 +2961,8 @@ function mkSprites(idle,walk,throwImg,shield,hurt,superImg,death){
     shield:shield||idle||null,
     hurt:hurt||idle||null,
     super:superImg||throwImg||idle||null,
-    death:death||hurt||idle||null // sprite de KO/derrota — si no se define, reutiliza el de "hurt"
+    death:death||hurt||idle||null, // sprite de KO/derrota — si no se define, reutiliza el de "hurt"
+    victory:victory||idle||null    // sprite de victoria/celebración — si no se define, reutiliza "idle"
   };
 }
 
@@ -3123,7 +3124,7 @@ const CHARS={
     img:'https://static.wikia.nocookie.net/regularshow/images/3/38/CJ_character.png/revision/latest/scale-to-width-down/200',
     rarity:'rare',rank:2,shardImg:'https://chibi.iitranq.co.uk/7PQDBECnodtP.jpg',
     sprites:mkSprites(
-      'https://static.wikia.nocookie.net/regularshow/images/3/38/CJ_character.png/revision/latest/scale-to-width-down/200',               // idle
+      'https://chibi.iitranq.co.uk/MprFyXfj7xZq.png',               // idle
       'https://static.wikia.nocookie.net/regularshow/images/3/38/CJ_character.png/revision/latest/scale-to-width-down/200',               // walk
       'https://static.wikia.nocookie.net/regularshow/images/3/38/CJ_character.png/revision/latest/scale-to-width-down/200',               // throw
       'https://static.wikia.nocookie.net/regularshow/images/3/38/CJ_character.png/revision/latest/scale-to-width-down/200',               // shield
@@ -3362,6 +3363,7 @@ const ENEMY_DEFS=[
   {name:'Oso de la Muerte',col:'#5c3a1e',img:null,sprites:mkSprites(null),super:'Zarpazo Mortal',superFn:'eSuperOsoMuerte'}, // S3E35 "Death Bear" — leyenda urbana del zoológico abandonado, real después de todo
   {name:'Piloto de Combate',col:'#8899aa',hp:6,dmgBoost:1,img:null,sprites:mkSprites(null),super:'Ataque Aéreo',superFn:'eSuperPilotoCombate'}, // Lost Tapes "Skips' Luau" — confunde el aerodeslizador con un OVNI
   {name:'Pandilla de las Cuchillas',col:'#cc0044',hp:7,dmgBoost:2,img:null,sprites:mkSprites(null),super:'Remolino de Cuchillas',superFn:'eSuperPandillaCuchillas'}, // Lost Tapes "Blade Games" — la pandilla de patinadores que aparece en el "modo difícil" de las tareas gamificadas
+  {name:'Jampft',col:'#559999',hp:5,dmgBoost:1,img:null,sprites:mkSprites(null),super:'Cinta Robada',superFn:'eSuperJampft'}, // Lost Tapes "Fix That Tape" (piloto) — mascota/vocero de JampftCo ("Junte Todos los recuerdos y Preserve las Cintas Falladas"), se ofrece amablemente a "mejorar" la cinta de Pops digitalizándola, pero en realidad las destruye tras copiarlas — villano de agenda oculta
 ];
 
 // ── Retratos de DIÁLOGO ──────────────────────────────────────
@@ -4242,7 +4244,8 @@ class Fighter{
     this.sprHurt=loadImg(sp.hurt||sp.idle||fb);
     this.sprSuper=loadImg(sp.super||sp.throw||sp.idle||fb);
     this.sprDeath=loadImg(sp.death||sp.hurt||sp.idle||fb);
-    this.img=this.sprIdle;this._throwTimer=0;this._shieldTimer=0;this._hurtTimer=0;this._superTimer=0;
+    this.sprVictory=loadImg(sp.victory||sp.idle||fb);
+    this.img=this.sprIdle;this._throwTimer=0;this._shieldTimer=0;this._hurtTimer=0;this._superTimer=0;this._victoryTimer=0;
     this._throwCooldown=0; // PASO 2: tiempo restante antes de poder lanzar de nuevo (modo tiempo real)
     this._shieldBrokenTimer=0; // frames restantes mostrando el escudo destruido (armadura absorbió un golpe)
   }
@@ -4254,6 +4257,7 @@ class Fighter{
     this.idle+=.045;if(this.hitFlash>0)this.hitFlash--;if(this._throwTimer>0)this._throwTimer--;
     if(this._shieldTimer>0)this._shieldTimer--;if(this._hurtTimer>0)this._hurtTimer--;if(this._superTimer>0)this._superTimer--;
     if(this._shieldBrokenTimer>0)this._shieldBrokenTimer--;
+    if(this._victoryTimer>0)this._victoryTimer--;
     if(this._throwCooldown>0)this._throwCooldown--; // PASO 2: cooldown de lanzamiento en tiempo real
     if(this.recoilX!==0){this.x+=this.recoilX;this.recoilX*=.7;if(Math.abs(this.recoilX)<.2)this.recoilX=0;}
     if(this.squashT>0){this.squashT--;const t=this.squashT/8;this.scaleX=1+t*.3;this.scaleY=1-t*.25;}else{this.scaleX=1;this.scaleY=1;}
@@ -4355,9 +4359,10 @@ class Fighter{
         c.restore();
       }
     }
-    // Sprite selection: priority = death (KO) > super > shield > throw > hurt > walk > idle
+    // Sprite selection: priority = death (KO) > victory > super > shield > throw > hurt > walk > idle
     let activeSpr=this.sprIdle;
     if(!this.alive&&this.sprDeath)activeSpr=this.sprDeath;
+    else if(this._victoryTimer>0&&this.sprVictory)activeSpr=this.sprVictory;
     else if(this._superTimer>0&&this.sprSuper)activeSpr=this.sprSuper;
     else if(this._shieldTimer>0&&this.sprShield)activeSpr=this.sprShield;
     else if(this._throwTimer>0&&this.sprThrow)activeSpr=this.sprThrow;
@@ -5607,6 +5612,13 @@ function eSuperPandillaCuchillas(e){ // Lost Tapes "Blade Games": remolino de cu
   vj.forEach(t=>{t.takeDmg(2,true);spark(t.x+t.w/2,t.y+t.h/2,'#cc0044',8);});
   spawnFloat('¡REMOLINO DE CUCHILLAS!',W/2,60,'#cc0044');shakeF=14;shakeA=6;
 }
+function eSuperJampft(e){ // Lost Tapes "Fix That Tape": "digitaliza" (roba) HP del rival más débil y lo usa para fortalecer a su equipo — igual que hace con las cintas
+  const vj=teamJ.filter(j=>j.alive);if(!vj.length)return;
+  const tgt=vj.reduce((a,b)=>a.hp<b.hp?a:b);
+  tgt.takeDmg(1,true);
+  teamE.filter(j=>j.alive).forEach(j=>{if(j.heal)j.heal(1);});
+  spawnFloat('¡CINTA DIGITALIZADA!',tgt.x,tgt.y-20,'#559999');spark(tgt.x+tgt.w/2,tgt.y+tgt.h/2,'#559999',10);
+}
 function eSuperUnicornios(e){ // "Fiesta Salvaje": la manada arrastra a todo el equipo rival, como en la carrera de eliminación
   const vj=teamJ.filter(j=>j.alive);if(!vj.length)return;
   vj.forEach(j=>j.takeDmg(1));
@@ -5946,8 +5958,8 @@ function aiCheckReactions(){
   }else _aiCounterPending=false;
 }
 function checkWin(){
-  if(teamJ.filter(j=>j.alive).length===0){_notifyNetEndGame(false);setTimeout(()=>endGame(false),600);return true;}
-  if(teamE.filter(j=>j.alive).length===0){_notifyNetEndGame(true);setTimeout(()=>endGame(true),600);return true;}
+  if(teamJ.filter(j=>j.alive).length===0){teamE.filter(j=>j.alive).forEach(j=>j._victoryTimer=40);_notifyNetEndGame(false);setTimeout(()=>endGame(false),600);return true;}
+  if(teamE.filter(j=>j.alive).length===0){teamJ.filter(j=>j.alive).forEach(j=>j._victoryTimer=40);_notifyNetEndGame(true);setTimeout(()=>endGame(true),600);return true;}
   return false;
 }
 // Avisa al guest el resultado REAL (visto desde el host) antes de cerrar la partida.
@@ -8217,16 +8229,45 @@ const EVENT_SAGAS={
 // visitar un almacén de Cintas de Memoria para repararla — revisitando aventuras que
 // nunca llegaron a emitirse dentro de la línea temporal original.
 STORY_SAGAS.lostTapes={
-  id:'lostTapes',label:'THE LOST TAPES',color:'#ffee00',bgColor:'#0a0a00',
+  id:'lostTapes',label:'THE LOST TAPES',color:'#aaeeff',bgColor:'#00121a',
   requiredPresentChapters:0,
   intro:'2026 — El revival real de Cartoon Network. Pops, ya en el Más Allá tras su sacrificio, daña sin querer su Cinta de Memoria del Parque. Para repararla, debe recorrer un almacén de recuerdos perdidos: aventuras que nunca se emitieron.',
   arcs:[
+    {id:'ev_lt_arc0',name:'PRÓLOGO',icon:'👻',img:null,
+     desc:'El Más Allá de Pops, y la Cinta de Memoria que lo conecta con el Parque que dejó atrás.',
+     chapters:[
+      {id:'ev_lt0a',num:1,name:'LA CINTA DAÑADA',
+       bg:'space',enemyKey:'gloom',enemyCount:1,enemyLevel:1,
+       dialogColor:'#aaeeff',
+       lines:[
+         {speaker:'POPS',col:'#ffaacc',text:'(En el Más Allá) Cada día, a la misma hora, veo mi Cinta de Memoria del Parque. Es lo único que me queda de ustedes, queridos amigos.'},
+         {speaker:'POPS',col:'#ffaacc',text:'Hoy quise adelantarla solo un poquito, para volver a ver el luau de Skips...'},
+         {speaker:'POPS',col:'#ffaacc',text:'¡Oh, cielos! ¡La imagen se llena de estática! ¡La he dañado!'},
+         {speaker:'ESTÁTICA',col:'#889999',text:'Fzzzzzt... fzzzzt...'},
+         {speaker:'POPS',col:'#ffaacc',text:'Debo ir al Almacén de Cintas de Memoria a repararla. Solo así podré ver estos recuerdos de nuevo... y quizás, revivirlos una vez más.'},
+       ],
+       reward:{coins:100,text:'📼 +100 🪙 — "El Primer Recuerdo"'},unlockChar:null},
+      {id:'ev_lt0b',num:2,name:'EL ALMACÉN DE RECUERDOS',
+       bg:'chaos',enemyKey:'jampft',enemyCount:1,enemyLevel:2,isBoss:true,
+       dialogColor:'#559999',
+       lines:[
+         {speaker:'POPS',col:'#ffaacc',text:'¡Vaya! Debe ser el Almacén de Cintas de Memoria. ¡Cuántos recuerdos guardados aquí!'},
+         {speaker:'JAMPFT',col:'#559999',text:'¡Bienvenido a JampftCo, amigo! "Junte Todos los recuerdos y Preserve las Cintas Falladas". ¿Su cinta está dañada? Nosotros la digitalizamos y la dejamos mejor que nueva.'},
+         {speaker:'POPS',col:'#ffaacc',text:'Oh, qué amable de su parte. Pero... prefiero mi cinta tal como es, con sus rayones y todo. Es MI recuerdo.'},
+         {speaker:'JAMPFT',col:'#559999',text:'Me temo que eso no es negociable, amigo. Toda cinta que entra a JampftCo... se queda en JampftCo.'},
+         {speaker:'POPS',col:'#ffaacc',text:'¿Q-qué quiere decir con eso?'},
+         {speaker:'JAMPFT',col:'#559999',text:'¡Que sus preciados recuerdos ahora son NUESTROS! Entréguela por las buenas... o se la quitamos por las malas.'},
+         {speaker:'BARRY SLICEMAN',col:'#dda944',text:'¡Oiga, deje en paz al viejito! Yo me encargo de distraerlos, Pops. ¡Corra con sus cintas!'},
+         {speaker:'POPS',col:'#ffaacc',text:'¡Gracias, extraño amigo con un disco todavía atascado en el cuello!'},
+       ],
+       reward:{coins:160,text:'📼 +160 🪙 +1🎫 — "JampftCo Expuesto"',tickets:1},unlockChar:null},
+     ]},
     {id:'ev_lt_arc1',name:'CINTA #1: EL LUAU DE SKIPS',icon:'📼',img:null,
      desc:'A Mordecai y Rigby les prohíben usar nada con ruedas tras destrozar el carrito, así que construyen un aerodeslizador para no perderse las hamburguesas de piña de Skips. (Ep. "Skips\' Luau")',
      chapters:[
       {id:'ev_lt1a',num:1,name:'PROHIBIDO SOBRE RUEDAS',
        bg:'park',enemyKey:'muscleman',enemyFromChars:true,enemyCount:1,enemyLevel:3,
-       dialogColor:'#ffee00',
+       dialogColor:'#aaeeff',
        lines:[
          {speaker:'BENSON',col:'#cc4400',text:'¡Destrozaron el carrito otra vez! Se acabó: nada con ruedas hasta nuevo aviso.'},
          {speaker:'RIGBY',col:'#ff8800',text:'¿Y cómo llegamos al luau de Skips? ¡Va a sacar sus hamburguesas de piña!'},
@@ -8250,7 +8291,7 @@ STORY_SAGAS.lostTapes={
      chapters:[
       {id:'ev_lt2a',num:1,name:'GAMIFICANDO EL TRABAJO',
        bg:'park',enemyKey:'muscleman',enemyFromChars:true,enemyCount:1,enemyLevel:4,
-       dialogColor:'#ffee00',
+       dialogColor:'#aaeeff',
        lines:[
          {speaker:'BENSON',col:'#cc4400',text:'Encontré unas cintas de instrucción gerencial de Pops. Dicen que si "gamifico" el trabajo, ustedes van a rendir más.'},
          {speaker:'RIGBY',col:'#ff8800',text:'¿Gamificar? ¿Cómo en un videojuego? Me apunto.'},
@@ -8305,7 +8346,7 @@ function buildStoryArcScreen(){
   const ltProg=$$('arcLostTapesProgress');
   if(ltProg){const done=storySagaDoneCount('lostTapes'),total=sagaAllChapters('lostTapes').length;
     const bar='█'.repeat(done)+'░'.repeat(total-done);
-    ltProg.innerHTML=`PROGRESO: ${bar} ${done}/${total}`;ltProg.style.color=done===total?'#ffee00':'#666600';}
+    ltProg.innerHTML=`PROGRESO: ${bar} ${done}/${total}`;ltProg.style.color=done===total?'#aaeeff':'#335566';}
   const fp=$$('arcFutureProgress');const li=$$('arcFutureLockIcon');
   const locked=futureLocked();
   if(fp){const done=storySagaDoneCount('future'),total=sagaAllChapters('future').length;
