@@ -1501,6 +1501,7 @@ body.mode-pc #sModes > *{
     <!-- CHAR PICKER -->
     <div style="width:100%;background:rgba(0,0,0,.35);border:1px solid #1a1a3a;border-radius:12px;padding:8px 10px;">
       <div style="font-size:6px;color:#445;margin-bottom:7px;letter-spacing:1px;">ELIGE 3 PERSONAJES · TOCA SELECCIONADO = LÍDER ⭐</div>
+      <div id="storyCharConditionsBanner" style="display:none;font-size:6px;line-height:1.9;margin-bottom:7px;padding:5px 8px;border-radius:6px;"></div>
       <div class="iconGrid" id="csCards" style="flex-shrink:0;gap:8px;justify-content:flex-start;"></div>
     </div>
 
@@ -1714,26 +1715,26 @@ body.mode-pc #sModes > *{
       </div>
     </div>
     <!-- ARC: THE LOST TAPES -->
-    <div onclick="selectArc('lostTapes')" style="width:100%;max-width:500px;border:3px solid #aaeeff;border-radius:16px;overflow:hidden;cursor:pointer;transition:all .18s;background:linear-gradient(145deg,#001620,#00080c);box-shadow:0 0 30px rgba(170,238,255,.15);" onmouseenter="this.style.boxShadow='0 0 50px rgba(170,238,255,.4)';this.style.transform='translateY(-3px)'" onmouseleave="this.style.boxShadow='0 0 30px rgba(170,238,255,.15)';this.style.transform=''">
-      <div style="position:absolute;top:8px;right:52px;font-size:5px;color:#aaeeff;border:1px solid #aaeeff88;border-radius:4px;padding:2px 6px;letter-spacing:1px;background:rgba(0,20,25,.8);">2026</div>
+    <div onclick="selectArc('lostTapes')" style="width:100%;max-width:500px;border:3px solid #ffee00;border-radius:16px;overflow:hidden;cursor:pointer;transition:all .18s;background:linear-gradient(145deg,#0a0a00,#050500);box-shadow:0 0 30px rgba(255,238,0,.15);position:relative;" onmouseenter="this.style.boxShadow='0 0 50px rgba(255,238,0,.4)';this.style.transform='translateY(-3px)'" onmouseleave="this.style.boxShadow='0 0 30px rgba(255,238,0,.15)';this.style.transform=''">
+      <div style="position:absolute;top:8px;right:52px;font-size:5px;color:#ffee00;border:1px solid #ffee0088;border-radius:4px;padding:2px 6px;letter-spacing:1px;background:rgba(20,20,0,.8);">2026</div>
       <div style="display:flex;align-items:stretch;">
         <div style="width:90px;flex-shrink:0;background:linear-gradient(180deg,#2a2a00,#111100);display:flex;align-items:center;justify-content:center;font-size:48px;padding:16px 0;">📼</div>
         <div style="flex:1;padding:14px 16px;">
-          <div style="font-size:11px;color:#aaeeff;text-shadow:0 0 10px #aaeeff;letter-spacing:2px;margin-bottom:5px;">THE LOST TAPES</div>
+          <div style="font-size:11px;color:#ffee00;text-shadow:0 0 10px #ffee00;letter-spacing:2px;margin-bottom:5px;">THE LOST TAPES</div>
           <div style="font-size:6px;color:#888800;line-height:1.9;margin-bottom:8px;">La secuela oficial de 2026. Cintas de VHS con episodios que nunca llegaron a emitirse. La pandilla del Parque vuelve.</div>
           <div id="arcLostTapesProgress" style="font-size:6px;color:#666600;"></div>
         </div>
-        <div style="width:44px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:20px;color:#aaeeff55;">▶</div>
+        <div style="width:44px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:20px;color:#ffee0055;">▶</div>
       </div>
     </div>
     <!-- ARC: EVENTOS -->
-    <div onclick="show('sStoryEvents');buildEventSagaScreen()" style="width:100%;max-width:500px;border:3px solid #ffe600;border-radius:16px;overflow:hidden;cursor:pointer;transition:all .18s;background:linear-gradient(145deg,#1a1500,#0a0a00);box-shadow:0 0 30px rgba(255,220,0,.15);" onmouseenter="this.style.boxShadow='0 0 50px rgba(255,220,0,.4)';this.style.transform='translateY(-3px)'" onmouseleave="this.style.boxShadow='0 0 30px rgba(255,220,0,.15)';this.style.transform=''">
+    <div onclick="show('sStoryEvents');buildEventSagaScreen()" style="width:100%;max-width:500px;border:3px solid #ffe600;border-radius:16px;overflow:hidden;cursor:pointer;transition:all .18s;background:linear-gradient(145deg,#1a1500,#0a0a00);box-shadow:0 0 30px rgba(255,220,0,.15);position:relative;" onmouseenter="this.style.boxShadow='0 0 50px rgba(255,220,0,.4)';this.style.transform='translateY(-3px)'" onmouseleave="this.style.boxShadow='0 0 30px rgba(255,220,0,.15)';this.style.transform=''">
       <div style="position:absolute;top:8px;right:12px;font-size:5px;color:#ffe600;border:1px solid #ffe60088;border-radius:4px;padding:2px 6px;letter-spacing:1px;background:rgba(30,25,0,.8);">ESPECIAL</div>
       <div style="display:flex;align-items:stretch;">
         <div style="width:90px;flex-shrink:0;background:linear-gradient(180deg,#2a2000,#1a1200);display:flex;align-items:center;justify-content:center;font-size:48px;padding:16px 0;">🎪</div>
         <div style="flex:1;padding:14px 16px;">
           <div style="font-size:11px;color:#ffe600;text-shadow:0 0 10px #ffe600;letter-spacing:2px;margin-bottom:5px;">EVENTOS</div>
-          <div style="font-size:6px;color:#aa9900;line-height:1.9;margin-bottom:8px;">Navidad, Halloween, Cintas Perdidas y más — sagas especiales con recompensas únicas incluyendo balones exclusivos.</div>
+          <div style="font-size:6px;color:#aa9900;line-height:1.9;margin-bottom:8px;">Navidad, Halloween y más — sagas de temporada con recompensas únicas incluyendo balones exclusivos.</div>
           <div id="arcEventsProgress" style="font-size:6px;color:#886600;"></div>
         </div>
         <div style="width:44px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:20px;color:#ffe60055;">▶</div>
@@ -2953,7 +2954,7 @@ let currentBgIndex=0,currentBgImg=null,currentFloorImg=null;
 //   icon  → displayed in the grid/roster squares (the dedicated icon image)
 //   img   → the in-game sprite (rendered as a square on the canvas)
 //   skins → array of skin objects (each may have their own img / sprites)
-function mkSprites(idle,walk,throwImg,shield,hurt,superImg,death,victory){
+function mkSprites(idle,walk,throwImg,shield,hurt,superImg,death){
   return {
     idle:idle||null,
     walk:walk||walk||idle||null,
@@ -2961,8 +2962,7 @@ function mkSprites(idle,walk,throwImg,shield,hurt,superImg,death,victory){
     shield:shield||idle||null,
     hurt:hurt||idle||null,
     super:superImg||throwImg||idle||null,
-    death:death||hurt||idle||null, // sprite de KO/derrota — si no se define, reutiliza el de "hurt"
-    victory:victory||idle||null    // sprite de victoria/celebración — si no se define, reutiliza "idle"
+    death:death||hurt||idle||null // sprite de KO/derrota — si no se define, reutiliza el de "hurt"
   };
 }
 
@@ -3124,7 +3124,7 @@ const CHARS={
     img:'https://static.wikia.nocookie.net/regularshow/images/3/38/CJ_character.png/revision/latest/scale-to-width-down/200',
     rarity:'rare',rank:2,shardImg:'https://chibi.iitranq.co.uk/7PQDBECnodtP.jpg',
     sprites:mkSprites(
-      'https://chibi.iitranq.co.uk/MprFyXfj7xZq.png',               // idle
+      'https://static.wikia.nocookie.net/regularshow/images/3/38/CJ_character.png/revision/latest/scale-to-width-down/200',               // idle
       'https://static.wikia.nocookie.net/regularshow/images/3/38/CJ_character.png/revision/latest/scale-to-width-down/200',               // walk
       'https://static.wikia.nocookie.net/regularshow/images/3/38/CJ_character.png/revision/latest/scale-to-width-down/200',               // throw
       'https://static.wikia.nocookie.net/regularshow/images/3/38/CJ_character.png/revision/latest/scale-to-width-down/200',               // shield
@@ -3363,7 +3363,6 @@ const ENEMY_DEFS=[
   {name:'Oso de la Muerte',col:'#5c3a1e',img:null,sprites:mkSprites(null),super:'Zarpazo Mortal',superFn:'eSuperOsoMuerte'}, // S3E35 "Death Bear" — leyenda urbana del zoológico abandonado, real después de todo
   {name:'Piloto de Combate',col:'#8899aa',hp:6,dmgBoost:1,img:null,sprites:mkSprites(null),super:'Ataque Aéreo',superFn:'eSuperPilotoCombate'}, // Lost Tapes "Skips' Luau" — confunde el aerodeslizador con un OVNI
   {name:'Pandilla de las Cuchillas',col:'#cc0044',hp:7,dmgBoost:2,img:null,sprites:mkSprites(null),super:'Remolino de Cuchillas',superFn:'eSuperPandillaCuchillas'}, // Lost Tapes "Blade Games" — la pandilla de patinadores que aparece en el "modo difícil" de las tareas gamificadas
-  {name:'Jampft',col:'#559999',hp:5,dmgBoost:1,img:null,sprites:mkSprites(null),super:'Cinta Robada',superFn:'eSuperJampft'}, // Lost Tapes "Fix That Tape" (piloto) — mascota/vocero de JampftCo ("Junte Todos los recuerdos y Preserve las Cintas Falladas"), se ofrece amablemente a "mejorar" la cinta de Pops digitalizándola, pero en realidad las destruye tras copiarlas — villano de agenda oculta
 ];
 
 // ── Retratos de DIÁLOGO ──────────────────────────────────────
@@ -3722,8 +3721,19 @@ function makeCharIcon(k,mode){
     const rarity=c.rarity||'common';const rcol=RARITY_COLOR[rarity];
     inner+=`<div class="iconLockBadge"><span>🔒</span><span style="font-size:5px;color:${rcol};margin-top:3px;letter-spacing:.3px;">${RARITY_LABEL[rarity]}</span></div>`;
   }
+  // Condiciones de capítulo de historia: bloqueado para esta batalla u obligatorio en el equipo
+  let _storyLocked=false;
+  if(mode==='team'&&sv.gameMode==='story'){
+    if(sv._storyBannedChars&&sv._storyBannedChars.includes(k)){
+      _storyLocked=true;
+      inner+=`<div style="position:absolute;inset:0;background:rgba(120,0,0,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:5;"><span style="font-size:16px;">🚫</span><span style="font-size:4.5px;color:#ff8888;letter-spacing:.3px;margin-top:2px;">BLOQUEADO</span></div>`;
+    }else if(sv._storyRequiredChar===k){
+      inner+=`<div style="position:absolute;bottom:0;left:0;right:0;background:#ffaa00;color:#000;font-size:4.5px;font-weight:bold;text-align:center;padding:1px;z-index:4;letter-spacing:.3px;">★ OBLIGATORIO</div>`;
+    }
+  }
   d.innerHTML=inner;
   d.onclick=()=>{
+    if(_storyLocked){toast('🚫 '+charName(c)+' no puede usarse en este capítulo','#ff4444');return;}
     if(!isUnlocked){openCardPopup(k,'roster');}
     else if(mode==='team'){openCardPopup(k,'team');}
     else{openCardPopup(k,mode||'roster');}
@@ -4020,6 +4030,20 @@ function buildCharSelect(){
   container.innerHTML='';Object.entries(CHARS).forEach(([k])=>{
     if(!sv.unlockedChars.includes(k))return;container.appendChild(makeCharIcon(k,'team'));
   });buildLeaderBuff();buildVsEnemySlots();
+  // Banner de condiciones especiales del capítulo (requiere/bloquea personajes)
+  const banner=$$('storyCharConditionsBanner');
+  if(banner){
+    if(sv.gameMode==='story'&&(sv._storyRequiredChar||(sv._storyBannedChars&&sv._storyBannedChars.length))){
+      let html='';
+      if(sv._storyRequiredChar){const rc=CHARS[sv._storyRequiredChar];html+=`<div style="color:#ffaa00;">⭐ OBLIGATORIO: ${rc?charName(rc):sv._storyRequiredChar}</div>`;}
+      if(sv._storyBannedChars&&sv._storyBannedChars.length){
+        const names=sv._storyBannedChars.map(k=>CHARS[k]?charName(CHARS[k]):k).join(', ');
+        html+=`<div style="color:#ff6666;">🚫 BLOQUEADO: ${names}</div>`;
+      }
+      banner.innerHTML=html;banner.style.display='block';
+      banner.style.background='rgba(255,150,0,.08)';banner.style.border='1px solid rgba(255,150,0,.3)';
+    }else{banner.style.display='none';banner.innerHTML='';}
+  }
 }
 function buildTeamSlots(){
   const wrap=$$('teamSlots');if(!wrap)return;wrap.innerHTML='';
@@ -4069,12 +4093,15 @@ function effectiveBaseChar(key){
   return(c&&c.baseChar)||key;
 }
 function teamToggleChar(k){
-  if(selectedChars.has(k)){if(leaderKey===k){const others=[...selectedChars].filter(x=>x!==k);if(others.length)leaderKey=others[0];}if(selectedChars.size>1)selectedChars.delete(k);}
+  if(selectedChars.has(k)){
+    if(sv.gameMode==='story'&&sv._storyRequiredChar===k){toast('⭐ '+charName(CHARS[k])+' es obligatorio en este capítulo','#ffaa00');return;}
+    if(leaderKey===k){const others=[...selectedChars].filter(x=>x!==k);if(others.length)leaderKey=others[0];}if(selectedChars.size>1)selectedChars.delete(k);}
   else{
+    if(sv.gameMode==='story'&&sv._storyBannedChars&&sv._storyBannedChars.includes(k)){toast('🚫 '+charName(CHARS[k])+' no puede usarse en este capítulo','#ff4444');return;}
     const newRoot=effectiveBaseChar(k);
     const dupe=[...selectedChars].find(x=>effectiveBaseChar(x)===newRoot);
     if(dupe){toast('Ya tienes a '+charName(CHARS[dupe])+' en el equipo (misma base)','#ff4444');return;}
-    if(selectedChars.size>=3){const oldest=[...selectedChars].find(x=>x!==leaderKey);if(oldest)selectedChars.delete(oldest);}selectedChars.add(k);
+    if(selectedChars.size>=3){const oldest=[...selectedChars].find(x=>x!==leaderKey&&x!==sv._storyRequiredChar);if(oldest)selectedChars.delete(oldest);}selectedChars.add(k);
   }
   if(selectedChars.has(k))leaderKey=k;buildCharSelect();
 }
@@ -4244,8 +4271,7 @@ class Fighter{
     this.sprHurt=loadImg(sp.hurt||sp.idle||fb);
     this.sprSuper=loadImg(sp.super||sp.throw||sp.idle||fb);
     this.sprDeath=loadImg(sp.death||sp.hurt||sp.idle||fb);
-    this.sprVictory=loadImg(sp.victory||sp.idle||fb);
-    this.img=this.sprIdle;this._throwTimer=0;this._shieldTimer=0;this._hurtTimer=0;this._superTimer=0;this._victoryTimer=0;
+    this.img=this.sprIdle;this._throwTimer=0;this._shieldTimer=0;this._hurtTimer=0;this._superTimer=0;
     this._throwCooldown=0; // PASO 2: tiempo restante antes de poder lanzar de nuevo (modo tiempo real)
     this._shieldBrokenTimer=0; // frames restantes mostrando el escudo destruido (armadura absorbió un golpe)
   }
@@ -4257,7 +4283,6 @@ class Fighter{
     this.idle+=.045;if(this.hitFlash>0)this.hitFlash--;if(this._throwTimer>0)this._throwTimer--;
     if(this._shieldTimer>0)this._shieldTimer--;if(this._hurtTimer>0)this._hurtTimer--;if(this._superTimer>0)this._superTimer--;
     if(this._shieldBrokenTimer>0)this._shieldBrokenTimer--;
-    if(this._victoryTimer>0)this._victoryTimer--;
     if(this._throwCooldown>0)this._throwCooldown--; // PASO 2: cooldown de lanzamiento en tiempo real
     if(this.recoilX!==0){this.x+=this.recoilX;this.recoilX*=.7;if(Math.abs(this.recoilX)<.2)this.recoilX=0;}
     if(this.squashT>0){this.squashT--;const t=this.squashT/8;this.scaleX=1+t*.3;this.scaleY=1-t*.25;}else{this.scaleX=1;this.scaleY=1;}
@@ -4359,10 +4384,9 @@ class Fighter{
         c.restore();
       }
     }
-    // Sprite selection: priority = death (KO) > victory > super > shield > throw > hurt > walk > idle
+    // Sprite selection: priority = death (KO) > super > shield > throw > hurt > walk > idle
     let activeSpr=this.sprIdle;
     if(!this.alive&&this.sprDeath)activeSpr=this.sprDeath;
-    else if(this._victoryTimer>0&&this.sprVictory)activeSpr=this.sprVictory;
     else if(this._superTimer>0&&this.sprSuper)activeSpr=this.sprSuper;
     else if(this._shieldTimer>0&&this.sprShield)activeSpr=this.sprShield;
     else if(this._throwTimer>0&&this.sprThrow)activeSpr=this.sprThrow;
@@ -5137,6 +5161,11 @@ function updSimBallBadges(){
 }
 
 function charScreenReady(){
+  if(sv.gameMode==='story'&&sv._storyRequiredChar&&!selectedChars.has(sv._storyRequiredChar)){
+    const rc=CHARS[sv._storyRequiredChar];
+    toast('⭐ Este capítulo requiere a '+(rc?charName(rc):sv._storyRequiredChar)+' en tu equipo','#ffaa00');
+    return;
+  }
   if(isVersus()&&versusPhase===3){
     // Network mode (Versus por Sala / Online): _versusJ1Chars y _versusJ2Chars ya fueron
     // seteados correctamente por _netLaunchGame() con las selecciones reales de host/guest.
@@ -5612,13 +5641,6 @@ function eSuperPandillaCuchillas(e){ // Lost Tapes "Blade Games": remolino de cu
   vj.forEach(t=>{t.takeDmg(2,true);spark(t.x+t.w/2,t.y+t.h/2,'#cc0044',8);});
   spawnFloat('¡REMOLINO DE CUCHILLAS!',W/2,60,'#cc0044');shakeF=14;shakeA=6;
 }
-function eSuperJampft(e){ // Lost Tapes "Fix That Tape": "digitaliza" (roba) HP del rival más débil y lo usa para fortalecer a su equipo — igual que hace con las cintas
-  const vj=teamJ.filter(j=>j.alive);if(!vj.length)return;
-  const tgt=vj.reduce((a,b)=>a.hp<b.hp?a:b);
-  tgt.takeDmg(1,true);
-  teamE.filter(j=>j.alive).forEach(j=>{if(j.heal)j.heal(1);});
-  spawnFloat('¡CINTA DIGITALIZADA!',tgt.x,tgt.y-20,'#559999');spark(tgt.x+tgt.w/2,tgt.y+tgt.h/2,'#559999',10);
-}
 function eSuperUnicornios(e){ // "Fiesta Salvaje": la manada arrastra a todo el equipo rival, como en la carrera de eliminación
   const vj=teamJ.filter(j=>j.alive);if(!vj.length)return;
   vj.forEach(j=>j.takeDmg(1));
@@ -5958,8 +5980,8 @@ function aiCheckReactions(){
   }else _aiCounterPending=false;
 }
 function checkWin(){
-  if(teamJ.filter(j=>j.alive).length===0){teamE.filter(j=>j.alive).forEach(j=>j._victoryTimer=40);_notifyNetEndGame(false);setTimeout(()=>endGame(false),600);return true;}
-  if(teamE.filter(j=>j.alive).length===0){teamJ.filter(j=>j.alive).forEach(j=>j._victoryTimer=40);_notifyNetEndGame(true);setTimeout(()=>endGame(true),600);return true;}
+  if(teamJ.filter(j=>j.alive).length===0){_notifyNetEndGame(false);setTimeout(()=>endGame(false),600);return true;}
+  if(teamE.filter(j=>j.alive).length===0){_notifyNetEndGame(true);setTimeout(()=>endGame(true),600);return true;}
   return false;
 }
 // Avisa al guest el resultado REAL (visto desde el host) antes de cerrar la partida.
@@ -7714,7 +7736,7 @@ const STORY_SAGAS={
            {speaker:'MORDECAI',col:'#00d4ff',text:'¡No hay tiempo que perder, el show empieza pronto!'},
          ],
          reward:{coins:190,text:'🎫 +190 🪙 — "Boletos Recuperados"'},
-         unlockChar:'skips'},
+         unlockChar:'skips',bannedChars:['skips']},
        ]},
       {id:'arc2',name:'LOS UNICORNIOS TIENEN QUE IRSE',icon:'🦄',img:null,
        desc:'Un frasco de colonia "Dude Time" atrae a una manada de unicornios fiesteros. (S1E8 "The Unicorns Have Got to Go")',
@@ -7742,7 +7764,7 @@ const STORY_SAGAS={
            {speaker:'MORDECAI',col:'#00d4ff',text:'Perfecto. Rigby, sube al auto. Skips, activa la rampa cuando yo diga.'},
          ],
          reward:{coins:190,text:'🏁 +190 🪙 — "Adiós, Unicornios"'},
-         unlockChar:'pops'},
+         unlockChar:'pops',bannedChars:['pops']},
        ]},
       {id:'arc3',name:'BROMISTAS TELEFÓNICOS',icon:'☎️',img:null,
        desc:'Mordecai y Rigby retan al mejor bromista telefónico del mundo... y terminan atrapados en 1982. (S1E9 "Prank Callers")',
@@ -7770,7 +7792,7 @@ const STORY_SAGAS={
            {speaker:'MORDECAI',col:'#00d4ff',text:'Tienes razón. Hay que ganarle bromeando MEJOR que él.'},
          ],
          reward:{coins:230,text:'📼 +230 🪙 +1🎫 — "De Vuelta al Presente"',tickets:1},
-         unlockChar:'muscleman'},
+         unlockChar:'muscleman',bannedChars:['muscleman']},
        ]},
       {id:'arc4',name:'CHEQUEO DE TEMPORAL',icon:'🎭',img:'https://chibi.iitranq.co.uk/sf5sL6bINMzM.jpg',
        desc:'Rigby contrata a un temporal para que haga su trabajo... y termina perdiendo su propia identidad. (S2E15 "Temp Check")',
@@ -7799,7 +7821,7 @@ const STORY_SAGAS={
            {speaker:'RIGBY',col:'#ff8800',text:'¡Ese es MI trabajo mal pagado y MI identidad! ¡Recupérenlos!'},
          ],
          reward:{coins:240,text:'🎭 +240 🪙 +1🎫 — "Mi Propia Identidad"',tickets:1},
-         unlockChar:'doug_shablowski'},
+         unlockChar:'doug_shablowski',bannedChars:['doug_shablowski']},
        ]},
       {id:'arc5',name:'LA MEJOR HAMBURGUESA DEL MUNDO',icon:'🍔',img:'https://chibi.iitranq.co.uk/aEdvFaKhmk7Y.jpg',
        desc:'El Ulti-Meatum solo se sirve una vez cada 100 años, y Mordecai y Rigby usan un holograma para saltarse el trabajo... con consecuencias. (S3E21 "The Best Burger in the World")',
@@ -7818,7 +7840,7 @@ const STORY_SAGAS={
            {speaker:'RIGBY',col:'#ff8800',text:'¡¿QUÉ?! ¡Se supone que ustedes son NOSOTROS! ¡Recuperemos nuestra propia comida!'},
          ],
          reward:{coins:260,text:'🍔 +260 🪙 +1🎫 — "Clones Fuera de Control"',tickets:1},
-         unlockChar:'holomordecai_and_holorigby'},
+         unlockChar:'holomordecai_and_holorigby',bannedChars:['holomordecai_and_holorigby']},
        ]},
       {id:'arc6',name:'EL ZOOLÓGICO ABANDONADO',icon:'🐻',img:null,
        desc:'Una leyenda urbana del zoológico abandonado del Parque resulta ser completamente real. (S3E35 "Death Bear")',
@@ -7836,7 +7858,7 @@ const STORY_SAGAS={
            {speaker:'RIGBY',col:'#ff8800',text:'¡TE DIJE QUE ERA REAL! ¡CORRAN!'},
          ],
          reward:{coins:280,text:'🐻 +280 🪙 +1🎫 — "Corrida hasta la Casa"',tickets:1},
-         unlockChar:'margaret'},
+         unlockChar:'margaret',bannedChars:['margaret']},
        ]},
       {id:'arc7',name:'HOCKEY DE PALITOS',icon:'🏒',img:null,
        desc:'Un torneo clandestino de hockey de mesa esconde una vieja herida en el pasado de Benson. (S3E1 "Stick Hockey")',
@@ -7865,7 +7887,7 @@ const STORY_SAGAS={
            {speaker:'BENSON',col:'#cc4400',text:'Me retiré. Pero esto es personal. Hoy jugamos la revancha.'},
          ],
          reward:{coins:320,text:'🏒 +320 🪙 +1🎫 — "El Dragón de la Muerte"',tickets:1},
-         unlockChar:'benson'},
+         unlockChar:'benson',bannedChars:['benson']},
        ]},
       {id:'arc8',name:'DESTRUCTOR DE MUNDOS',icon:'👹',img:'https://static.wikia.nocookie.net/theregularshow/images/f/f9/Destroyer_of_the_worlds.png/revision/latest?cb=20160108021537',isBossArc:true,
        desc:'Jefe final del Presente. Un viejo videojuego arcade libera al demonio más poderoso que el Parque ha visto. (S1E2 "Just Set Up the Chairs")',
@@ -7894,14 +7916,14 @@ const STORY_SAGAS={
            {speaker:'MORDECAI',col:'#00d4ff',text:'¡Por el Parque! ¡Por las sillas que nunca terminamos de acomodar!'},
          ],
          reward:{coins:400,text:'🔥 +400 🪙 +2🎫 — "¡El Parque está Salvado!"',tickets:2},
-         unlockChar:'cj'},
+         unlockChar:'cj',bannedChars:['cj']},
        ]},
       {id:'arc9',name:'PUÑOS DE LA JUSTICIA',icon:'⚔️',img:null,isBossArc:true,
        desc:'Contenido extra/superjefe: el archienemigo personal de Skips regresa, como cada 157 años. (Temporada 3 "Fists of Justice")',
        chapters:[
         {id:'p6',num:1,name:'157 AÑOS DESPUÉS',
          bg:'chaos',enemyKey:'klorgbane',enemyCount:2,enemyLevel:10,
-         isBoss:true,
+         isBoss:true,requiredChar:'skips',
          dialogColor:'#8b0000',
          lines:[
            {speaker:'SKIPS',col:'#aaddff',text:'Han pasado 157 años. Klorgbane volvió, como cada vez.'},
@@ -7958,13 +7980,13 @@ const STORY_SAGAS={
            {speaker:'RIGBY',col:'#ff8800',text:'¡Por el título! ¡Y por poder presumirlo el resto del año!'},
          ],
          reward:{coins:260,text:'🏆 +260 🪙 +1🎫 — "Campeones Escolares"',tickets:1},
-         unlockChar:'don'},
+         unlockChar:'don',bannedChars:['don']},
        ]},
       {id:'skips',name:'SKIPS JOVEN',icon:'📜',img:'https://static.wikia.nocookie.net/regularshow/images/c/c4/Young_Skips.png/revision/latest/scale-to-width-down/200',
        desc:'Quién fue Skips mucho, mucho antes de convertirse en leyenda.',
        chapters:[
         {id:'pa4',num:1,name:'EL PRIMER JUEGO',
-         bg:'park',enemyKey:'doom',enemyCount:1,enemyLevel:3,
+         bg:'park',enemyKey:'doom',enemyCount:1,enemyLevel:3,requiredChar:'skips',
          dialogColor:'#cd7f32',
          lines:[
            {speaker:'SKIPS',col:'#aaddff',text:'Yo estaba allí cuando todo comenzó. El Grudgeball no siempre fue un juego limpio.'},
@@ -7973,7 +7995,7 @@ const STORY_SAGAS={
            {speaker:'SKIPS',col:'#aaddff',text:'Nunca pierdo. Aprende las reglas antes de retar a quien las inventó.'},
          ],
          reward:{coins:150,text:'📜 +150 🪙 — "El Origen del Juego"'},
-         unlockChar:'young_skips'},
+         unlockChar:'young_skips',bannedChars:['young_skips']},
         {id:'pa5',num:2,name:'LA CASA DE LOS MAELLARD',
          bg:'house',enemyKey:'bane',enemyCount:2,enemyLevel:4,
          dialogColor:'#ffcc44',
@@ -7985,9 +8007,9 @@ const STORY_SAGAS={
            {speaker:'SKIPS',col:'#aaddff',text:'(Vigilando desde lejos) Ese niño va a estar bien. Yo me encargo de que así sea.'},
          ],
          reward:{coins:190,text:'🏡 +190 🪙 — "El Honor de los Maellard"'},
-         unlockChar:'techmo'},
+         unlockChar:'techmo',bannedChars:['techmo']},
         {id:'pa6',num:3,name:'EL GUARDIÁN ETERNO',
-         bg:'chaos',enemyKey:'axe',enemyCount:3,enemyLevel:6,
+         bg:'chaos',enemyKey:'axe',enemyCount:3,enemyLevel:6,requiredChar:'skips',
          isBoss:true,
          dialogColor:'#aa6600',
          lines:[
@@ -7997,7 +8019,7 @@ const STORY_SAGAS={
            {speaker:'SKIPS',col:'#aaddff',text:'He superado cosas peores. Este parque es mi hogar. Y yo... soy eterno.'},
          ],
          reward:{coins:350,text:'⚙️ +350 🪙 +2🎫 — "El Juramento de Skips"',tickets:2},
-         unlockChar:'gc'},
+         unlockChar:'gc',bannedChars:['gc']},
        ]},
     ]
   },
@@ -8033,7 +8055,7 @@ const STORY_SAGAS={
            {speaker:'RIGBY (FUTURO)',col:'#ffaa00',text:'Al menos el Grudgeball no cambió. Vamos a recordarles cómo se juega.'},
          ],
          reward:{coins:260,text:'🧊 +260 🪙 — "El Despertar"'},
-         unlockChar:'future_rigby'},
+         unlockChar:'future_rigby',bannedChars:['future_rigby']},
         {id:'f3',num:3,name:'EL TORNEO DEL FUTURO',
          bg:'chaos',enemyKey:'vortex',enemyCount:3,enemyLevel:7,
          dialogColor:'#8800ff',
@@ -8044,7 +8066,7 @@ const STORY_SAGAS={
            {speaker:'MORDECAI (FUTURO)',col:'#00aaff',text:'Ganemos esto. Por Skips. Por todo lo que sacrificó por nosotros.'},
          ],
          reward:{coins:300,text:'🏆 +300 🪙 +1🎫 — "Semifinal del Milenio"',tickets:1},
-         unlockChar:'future_mordecai'},
+         unlockChar:'future_mordecai',bannedChars:['future_mordecai']},
         {id:'f4',num:4,name:'ALIADOS DEL FUTURO',
          bg:'gym',enemyKey:'bane',enemyCount:3,enemyLevel:8,
          dialogColor:'#ff8800',
@@ -8056,9 +8078,9 @@ const STORY_SAGAS={
            {speaker:'BANE',col:'#ff6600',text:'¡Los Bros de Músculo nunca mueren, solo evolucionan! ¡Prepárense!'},
          ],
          reward:{coins:340,text:'🤝 +340 🪙 +1🎫 — "El Guardián Nunca Se Fue"',tickets:1},
-         unlockChar:'future_skips'},
+         unlockChar:'future_skips',bannedChars:['future_skips']},
         {id:'f5',num:5,name:'EL ENFRENTAMIENTO FINAL',
-         bg:'space',enemyKey:'anti-pops',enemyCount:3,enemyLevel:10,
+         bg:'space',enemyKey:'anti-pops',enemyCount:3,enemyLevel:10,requiredChar:'future_skips',
          isBoss:true,
          isFinalBoss:true,
          dialogColor:'#440044',
@@ -8071,7 +8093,7 @@ const STORY_SAGAS={
            {speaker:'MORDECAI (FUTURO)',col:'#00aaff',text:'Por Skips. Por mil años de sacrificio. Por el Parque. ¡VAMOS!'},
          ],
          reward:{coins:550,text:'✨ +550 🪙 +3🎫 — "Mil Años Después... Ganamos"',tickets:3},
-         unlockChar:'gc'},
+         unlockChar:'gc',bannedChars:['gc']},
        ]},
     ]
   }
@@ -8229,45 +8251,16 @@ const EVENT_SAGAS={
 // visitar un almacén de Cintas de Memoria para repararla — revisitando aventuras que
 // nunca llegaron a emitirse dentro de la línea temporal original.
 STORY_SAGAS.lostTapes={
-  id:'lostTapes',label:'THE LOST TAPES',color:'#aaeeff',bgColor:'#00121a',
+  id:'lostTapes',label:'THE LOST TAPES',color:'#ffee00',bgColor:'#0a0a00',
   requiredPresentChapters:0,
   intro:'2026 — El revival real de Cartoon Network. Pops, ya en el Más Allá tras su sacrificio, daña sin querer su Cinta de Memoria del Parque. Para repararla, debe recorrer un almacén de recuerdos perdidos: aventuras que nunca se emitieron.',
   arcs:[
-    {id:'ev_lt_arc0',name:'PRÓLOGO',icon:'👻',img:null,
-     desc:'El Más Allá de Pops, y la Cinta de Memoria que lo conecta con el Parque que dejó atrás.',
-     chapters:[
-      {id:'ev_lt0a',num:1,name:'LA CINTA DAÑADA',
-       bg:'space',enemyKey:'gloom',enemyCount:1,enemyLevel:1,
-       dialogColor:'#aaeeff',
-       lines:[
-         {speaker:'POPS',col:'#ffaacc',text:'(En el Más Allá) Cada día, a la misma hora, veo mi Cinta de Memoria del Parque. Es lo único que me queda de ustedes, queridos amigos.'},
-         {speaker:'POPS',col:'#ffaacc',text:'Hoy quise adelantarla solo un poquito, para volver a ver el luau de Skips...'},
-         {speaker:'POPS',col:'#ffaacc',text:'¡Oh, cielos! ¡La imagen se llena de estática! ¡La he dañado!'},
-         {speaker:'ESTÁTICA',col:'#889999',text:'Fzzzzzt... fzzzzt...'},
-         {speaker:'POPS',col:'#ffaacc',text:'Debo ir al Almacén de Cintas de Memoria a repararla. Solo así podré ver estos recuerdos de nuevo... y quizás, revivirlos una vez más.'},
-       ],
-       reward:{coins:100,text:'📼 +100 🪙 — "El Primer Recuerdo"'},unlockChar:null},
-      {id:'ev_lt0b',num:2,name:'EL ALMACÉN DE RECUERDOS',
-       bg:'chaos',enemyKey:'jampft',enemyCount:1,enemyLevel:2,isBoss:true,
-       dialogColor:'#559999',
-       lines:[
-         {speaker:'POPS',col:'#ffaacc',text:'¡Vaya! Debe ser el Almacén de Cintas de Memoria. ¡Cuántos recuerdos guardados aquí!'},
-         {speaker:'JAMPFT',col:'#559999',text:'¡Bienvenido a JampftCo, amigo! "Junte Todos los recuerdos y Preserve las Cintas Falladas". ¿Su cinta está dañada? Nosotros la digitalizamos y la dejamos mejor que nueva.'},
-         {speaker:'POPS',col:'#ffaacc',text:'Oh, qué amable de su parte. Pero... prefiero mi cinta tal como es, con sus rayones y todo. Es MI recuerdo.'},
-         {speaker:'JAMPFT',col:'#559999',text:'Me temo que eso no es negociable, amigo. Toda cinta que entra a JampftCo... se queda en JampftCo.'},
-         {speaker:'POPS',col:'#ffaacc',text:'¿Q-qué quiere decir con eso?'},
-         {speaker:'JAMPFT',col:'#559999',text:'¡Que sus preciados recuerdos ahora son NUESTROS! Entréguela por las buenas... o se la quitamos por las malas.'},
-         {speaker:'BARRY SLICEMAN',col:'#dda944',text:'¡Oiga, deje en paz al viejito! Yo me encargo de distraerlos, Pops. ¡Corra con sus cintas!'},
-         {speaker:'POPS',col:'#ffaacc',text:'¡Gracias, extraño amigo con un disco todavía atascado en el cuello!'},
-       ],
-       reward:{coins:160,text:'📼 +160 🪙 +1🎫 — "JampftCo Expuesto"',tickets:1},unlockChar:null},
-     ]},
     {id:'ev_lt_arc1',name:'CINTA #1: EL LUAU DE SKIPS',icon:'📼',img:null,
      desc:'A Mordecai y Rigby les prohíben usar nada con ruedas tras destrozar el carrito, así que construyen un aerodeslizador para no perderse las hamburguesas de piña de Skips. (Ep. "Skips\' Luau")',
      chapters:[
       {id:'ev_lt1a',num:1,name:'PROHIBIDO SOBRE RUEDAS',
        bg:'park',enemyKey:'muscleman',enemyFromChars:true,enemyCount:1,enemyLevel:3,
-       dialogColor:'#aaeeff',
+       dialogColor:'#ffee00',
        lines:[
          {speaker:'BENSON',col:'#cc4400',text:'¡Destrozaron el carrito otra vez! Se acabó: nada con ruedas hasta nuevo aviso.'},
          {speaker:'RIGBY',col:'#ff8800',text:'¿Y cómo llegamos al luau de Skips? ¡Va a sacar sus hamburguesas de piña!'},
@@ -8284,14 +8277,14 @@ STORY_SAGAS.lostTapes={
          {speaker:'RIGBY',col:'#ff8800',text:'¡Solo somos nosotros en una podadora voladora! ¡No disparen!'},
          {speaker:'PILOTO DE COMBATE',col:'#8899aa',text:'¡Rechazaron a Hall & Oates! ¡Fuego a discreción!'},
        ],
-       reward:{coins:230,text:'🍔 +230 🪙 +1🎫 — "Worth It"',tickets:1},unlockChar:'hifive_ghost'},
+       reward:{coins:230,text:'🍔 +230 🪙 +1🎫 — "Worth It"',tickets:1},unlockChar:'hifive_ghost',bannedChars:['hifive_ghost']},
      ]},
     {id:'ev_lt_arc2',name:'CINTA #2: BLADE GAMES',icon:'🛼',img:null,
      desc:'Benson encuentra las cintas motivacionales de Pops y convierte el trabajo del Parque en un juego... con una pandilla de patinadores armados con cuchillas incluida. (Ep. "Blade Games")',
      chapters:[
       {id:'ev_lt2a',num:1,name:'GAMIFICANDO EL TRABAJO',
        bg:'park',enemyKey:'muscleman',enemyFromChars:true,enemyCount:1,enemyLevel:4,
-       dialogColor:'#aaeeff',
+       dialogColor:'#ffee00',
        lines:[
          {speaker:'BENSON',col:'#cc4400',text:'Encontré unas cintas de instrucción gerencial de Pops. Dicen que si "gamifico" el trabajo, ustedes van a rendir más.'},
          {speaker:'RIGBY',col:'#ff8800',text:'¿Gamificar? ¿Cómo en un videojuego? Me apunto.'},
@@ -8308,7 +8301,7 @@ STORY_SAGAS.lostTapes={
          {speaker:'BENSON',col:'#cc4400',text:'¡Esto no estaba en el tutorial! ¡Corran, o mejor, GANEN!'},
          {speaker:'MORDECAI',col:'#00d4ff',text:'Guh... GRAN TRABAJO, equipo. ¡Ahora derrótenlos!'},
        ],
-       reward:{coins:380,text:'🛼 +380 🪙 +2🎫 — "Gran Trabajo"',tickets:2},unlockChar:'thomas'},
+       reward:{coins:380,text:'🛼 +380 🪙 +2🎫 — "Gran Trabajo"',tickets:2},unlockChar:'thomas',bannedChars:['thomas']},
      ]},
   ]
 };
@@ -8346,7 +8339,7 @@ function buildStoryArcScreen(){
   const ltProg=$$('arcLostTapesProgress');
   if(ltProg){const done=storySagaDoneCount('lostTapes'),total=sagaAllChapters('lostTapes').length;
     const bar='█'.repeat(done)+'░'.repeat(total-done);
-    ltProg.innerHTML=`PROGRESO: ${bar} ${done}/${total}`;ltProg.style.color=done===total?'#aaeeff':'#335566';}
+    ltProg.innerHTML=`PROGRESO: ${bar} ${done}/${total}`;ltProg.style.color=done===total?'#ffee00':'#666600';}
   const fp=$$('arcFutureProgress');const li=$$('arcFutureLockIcon');
   const locked=futureLocked();
   if(fp){const done=storySagaDoneCount('future'),total=sagaAllChapters('future').length;
@@ -8506,6 +8499,24 @@ function _startStoryDialog(sagaId,chap,arc,saga){
   show('sStoryDialog');
 }
 
+// ── Condiciones de personaje por capítulo (requiredChar / bannedChars) ─────
+// Algunos capítulos exigen usar sí o sí a un personaje específico (ej. el origen de Skips
+// debe incluir a Skips), y otros bloquean a un personaje puntual (ej. no puedes usar ya al
+// jefe que estás a punto de desbloquear, ni siquiera si lo rejuegas después de haberlo ganado).
+function _applyStoryCharConditions(chap){
+  sv._storyRequiredChar=chap.requiredChar||null;
+  sv._storyBannedChars=chap.bannedChars||[];
+  // Auto-incluir el personaje requerido (si ya está desbloqueado) para que el jugador no tenga que buscarlo
+  if(sv._storyRequiredChar&&sv.unlockedChars.includes(sv._storyRequiredChar)&&!selectedChars.has(sv._storyRequiredChar)){
+    if(selectedChars.size>=3){const removable=[...selectedChars].find(x=>x!==leaderKey);if(removable)selectedChars.delete(removable);}
+    selectedChars.add(sv._storyRequiredChar);
+  }
+  // Sacar del equipo cualquier personaje bloqueado para este capítulo en particular
+  if(sv._storyBannedChars.length){
+    [...selectedChars].forEach(k=>{if(sv._storyBannedChars.includes(k)){selectedChars.delete(k);if(leaderKey===k)leaderKey=[...selectedChars][0]||'';}});
+  }
+  if(sv._storyRequiredChar&&!leaderKey)leaderKey=sv._storyRequiredChar;
+}
 function launchStoryBattleEvent(sagaId,arcObjId,chapId){
   const saga=EVENT_SAGAS[sagaId];if(!saga)return;
   for(const arc of saga.arcs){
@@ -8514,6 +8525,7 @@ function launchStoryBattleEvent(sagaId,arcObjId,chapId){
       sv.gameMode='story';sv._storyArcId=sagaId;sv._storyArcObjId=arcObjId;sv._storyChapId=chapId;
       sv._storyEnemyKey=chap.enemyKey;sv._storyEnemyCount=chap.enemyCount||3;sv._storyBgKey=chap.bg;
       sv._storyEnemyFromChars=!!chap.enemyFromChars;sv._storyEnemyLevel=chap.enemyLevel||1;
+      _applyStoryCharConditions(chap);
       show('sChar');buildCharSelect();
       return;
     }
@@ -8697,6 +8709,7 @@ function launchStoryBattle(sagaId,arcObjId,chapId){
   const found=findStoryChapter(sagaId,chapId);if(!found)return;
   const chap=found.chap;
   sv.gameMode='story';sv._storyArcId=sagaId;sv._storyArcObjId=arcObjId;sv._storyChapId=chapId;
+  _applyStoryCharConditions(chap);
   show('sChar');buildCharSelect();
   // Override startBattle to use chapter-specific enemies
   sv._storyEnemyKey=chap.enemyKey;sv._storyEnemyCount=chap.enemyCount||3;sv._storyBgKey=chap.bg;
