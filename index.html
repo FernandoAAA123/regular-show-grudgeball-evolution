@@ -119,10 +119,37 @@ window._bapUnlockAchievement = async function(achId) {
 };
 
 // ── Catálogo de logros de Grudgeball para la ventana estilo Google Play Juegos ──
-// (debe coincidir con los ids usados en bap_id.html → GAME_ACHIEVEMENTS.grudgeball)
+// (debe coincidir con los ids usados en bap_id.html → GAME_ACHIEVEMENTS.grudgeball,
+//  y con el arreglo global ACHIEVEMENTS del script clásico, con prefijo 'gb_')
 const GB_ACHIEVEMENTS = [
-  { id:'gb_first_win', name:'Primer rencor',    desc:'Gana tu primer partido.',      icon:'🏀' },
-  { id:'gb_perfect',   name:'Partido perfecto', desc:'Gana sin recibir puntos.',     icon:'💯' },
+  { id:'gb_first_win',       name:'PRIMERA VICTORIA',              desc:'Gana tu primera partida',                          icon:'🎉' },
+  { id:'gb_win5',            name:'EN RACHA',                      desc:'Gana 5 partidas',                                  icon:'⭐' },
+  { id:'gb_win25',           name:'CAMPEÓN',                       desc:'Gana 25 partidas',                                 icon:'🏆' },
+  { id:'gb_win50',           name:'LEYENDA DEL PARQUE',            desc:'Gana 50 partidas',                                 icon:'👑' },
+  { id:'gb_games50',         name:'JUGADOR EMPEDERNIDO',           desc:'Juega 50 partidas (ganes o pierdas)',              icon:'🎮' },
+  { id:'gb_combo5',          name:'COMBO MASTER',                  desc:'Consigue un combo x5',                             icon:'🔥' },
+  { id:'gb_combo10',         name:'IMPARABLE',                     desc:'Consigue un combo x10',                            icon:'💥' },
+  { id:'gb_all_chars',       name:'PLANTEL COMPLETO',              desc:'Desbloquea todos los personajes',                  icon:'👥' },
+  { id:'gb_rich',            name:'MILLONARIO',                    desc:'Acumula 500 monedas',                              icon:'💰' },
+  { id:'gb_ticket_hoarder',  name:'ACAPARADOR DE BOLETOS',         desc:'Acumula 20 boletos a la vez',                      icon:'🎟️' },
+  { id:'gb_collector',       name:'COLECCIONISTA DE BALONES',      desc:'Desbloquea 5 balones distintos',                   icon:'🎨' },
+  { id:'gb_chest_opener',    name:'CAZADOR DE COFRES',             desc:'Abre 10 cofres',                                   icon:'📦' },
+  { id:'gb_chest_opener25',  name:'MAESTRO DE COFRES',             desc:'Abre 25 cofres',                                   icon:'🗝️' },
+  { id:'gb_tournament',      name:'CAMPEÓN DEL TORNEO',            desc:'Gana un torneo',                                   icon:'🥇' },
+  { id:'gb_infinite10',      name:'RESISTENCIA',                   desc:'Llega al piso 10 en modo Infinito',                icon:'♾️' },
+  { id:'gb_infinite25',      name:'INAGOTABLE',                    desc:'Llega al piso 25 en modo Infinito',                icon:'🌌' },
+  { id:'gb_story',           name:'NARRADOR',                      desc:'Completa el modo historia',                        icon:'📖' },
+  { id:'gb_saga_present',    name:'DEFENSOR DEL PRESENTE',         desc:'Completa toda la saga Presente',                   icon:'🌳' },
+  { id:'gb_saga_past',       name:'GUARDIÁN DEL PASADO',           desc:'Completa toda la saga Pasado',                     icon:'🕰️' },
+  { id:'gb_saga_future',     name:'HÉROE DEL FUTURO',              desc:'Completa toda la saga Futuro',                     icon:'🚀' },
+  { id:'gb_saga_lostTapes',  name:'ARCHIVISTA',                    desc:'Completa toda la saga The Lost Tapes',             icon:'📼' },
+  { id:'gb_beat_klorgbane',  name:'157 AÑOS DESPUÉS',              desc:'Derrota a Klorgbane, el archienemigo de Skips',    icon:'⚔️' },
+  { id:'gb_beat_destructor', name:'SALVADOR DEL PARQUE',           desc:'Derrota al Destructor de Mundos',                  icon:'🔥' },
+  { id:'gb_beat_antipops',   name:'MIL AÑOS DESPUÉS... GANAMOS',   desc:'Derrota a Anti-Pops en el Futuro',                 icon:'✨' },
+  { id:'gb_unlock_doug',     name:'IDENTIDAD PROPIA',              desc:'Desbloquea a Doug Shablowski',                     icon:'🎭' },
+  { id:'gb_unlock_gc',       name:'EL JURAMENTO DE SKIPS',         desc:'Desbloquea a G.C., el guardián eterno',            icon:'🛡️' },
+  { id:'gb_event_halloween', name:'CUENTOS DE TERROR',             desc:'Completa la saga de Halloween',                    icon:'🎃' },
+  { id:'gb_event_navidad',   name:'SALVASTE LA NAVIDAD',           desc:'Completa la saga de Navidad',                      icon:'🎄' },
 ];
 function _bapRarityFromPct(pct){
   if (pct < 1)  return 'ultra';
@@ -2982,10 +3009,55 @@ async function installPwa(){
 // Comprobación inicial (por si ya cargó instalada o es iOS) sin esperar a abrir Settings
 document.addEventListener('DOMContentLoaded', _refreshPwaInstallSection);
 
+// ── Catálogo global de logros de Grudgeball (usado por el perfil local Y por BAP) ──
+const ACHIEVEMENTS=[
+  // ── Progresión general ──────────────────────────────
+  {id:'first_win',icon:'🎉',name:'PRIMERA VICTORIA',desc:'Gana tu primera partida',check:()=>(sv.wins||0)>=1},
+  {id:'win5',icon:'⭐',name:'EN RACHA',desc:'Gana 5 partidas',check:()=>(sv.wins||0)>=5},
+  {id:'win25',icon:'🏆',name:'CAMPEÓN',desc:'Gana 25 partidas',check:()=>(sv.wins||0)>=25},
+  {id:'win50',icon:'👑',name:'LEYENDA DEL PARQUE',desc:'Gana 50 partidas',check:()=>(sv.wins||0)>=50},
+  {id:'games50',icon:'🎮',name:'JUGADOR EMPEDERNIDO',desc:'Juega 50 partidas (ganes o pierdas)',check:()=>(sv.gamesPlayed||0)>=50},
+  {id:'combo5',icon:'🔥',name:'COMBO MASTER',desc:'Consigue un combo x5',check:()=>(sv.comboBest||0)>=5},
+  {id:'combo10',icon:'💥',name:'IMPARABLE',desc:'Consigue un combo x10',check:()=>(sv.comboBest||0)>=10},
+  {id:'all_chars',icon:'👥',name:'PLANTEL COMPLETO',desc:'Desbloquea todos los personajes',check:()=>(sv.unlockedChars||[]).length>=Object.keys(CHARS).length},
+  {id:'rich',icon:'💰',name:'MILLONARIO',desc:'Acumula 500 monedas',check:()=>(sv.coins||0)>=500},
+  {id:'ticket_hoarder',icon:'🎟️',name:'ACAPARADOR DE BOLETOS',desc:'Acumula 20 boletos a la vez',check:()=>(sv.tickets||0)>=20},
+  {id:'collector',icon:'🎨',name:'COLECCIONISTA DE BALONES',desc:'Desbloquea 5 balones distintos',check:()=>BALL_SKINS.filter(b=>b.unlocked).length>=5},
+  {id:'chest_opener',icon:'📦',name:'CAZADOR DE COFRES',desc:'Abre 10 cofres',check:()=>(sv.totalChestsOpened||0)>=10},
+  {id:'chest_opener25',icon:'🗝️',name:'MAESTRO DE COFRES',desc:'Abre 25 cofres',check:()=>(sv.totalChestsOpened||0)>=25},
+  {id:'tournament',icon:'🥇',name:'CAMPEÓN DEL TORNEO',desc:'Gana un torneo',check:()=>(sv.wins||0)>0&&sv.gameMode==='tournament'},
+  {id:'infinite10',icon:'♾️',name:'RESISTENCIA',desc:'Llega al piso 10 en modo Infinito',check:()=>(sv.infiniteBest||0)>=10},
+  {id:'infinite25',icon:'🌌',name:'INAGOTABLE',desc:'Llega al piso 25 en modo Infinito',check:()=>(sv.infiniteBest||0)>=25},
+  // ── Modo Historia ───────────────────────────────────
+  {id:'story',icon:'📖',name:'NARRADOR',desc:'Completa el modo historia',check:()=>(sv.storyChapter||0)>=5},
+  {id:'saga_present',icon:'🌳',name:'DEFENSOR DEL PRESENTE',desc:'Completa toda la saga Presente',check:()=>storySagaDoneCount('present')>=sagaAllChapters('present').length&&sagaAllChapters('present').length>0},
+  {id:'saga_past',icon:'🕰️',name:'GUARDIÁN DEL PASADO',desc:'Completa toda la saga Pasado',check:()=>storySagaDoneCount('past')>=sagaAllChapters('past').length&&sagaAllChapters('past').length>0},
+  {id:'saga_future',icon:'🚀',name:'HÉROE DEL FUTURO',desc:'Completa toda la saga Futuro',check:()=>storySagaDoneCount('future')>=sagaAllChapters('future').length&&sagaAllChapters('future').length>0},
+  {id:'saga_lostTapes',icon:'📼',name:'ARCHIVISTA',desc:'Completa toda la saga The Lost Tapes',check:()=>storySagaDoneCount('lostTapes')>=sagaAllChapters('lostTapes').length&&sagaAllChapters('lostTapes').length>0},
+  {id:'beat_klorgbane',icon:'⚔️',name:'157 AÑOS DESPUÉS',desc:'Derrota a Klorgbane, el archienemigo de Skips',check:()=>!!storyChapDone('present','p6')},
+  {id:'beat_destructor',icon:'🔥',name:'SALVADOR DEL PARQUE',desc:'Derrota al Destructor de Mundos',check:()=>!!storyChapDone('present','p5b')},
+  {id:'beat_antipops',icon:'✨',name:'MIL AÑOS DESPUÉS... GANAMOS',desc:'Derrota a Anti-Pops en el Futuro',check:()=>!!storyChapDone('future','f5')},
+  {id:'unlock_doug',icon:'🎭',name:'IDENTIDAD PROPIA',desc:'Desbloquea a Doug Shablowski',check:()=>(sv.unlockedChars||[]).includes('doug_shablowski')},
+  {id:'unlock_gc',icon:'🛡️',name:'EL JURAMENTO DE SKIPS',desc:'Desbloquea a G.C., el guardián eterno',check:()=>(sv.unlockedChars||[]).includes('gc')},
+  {id:'event_halloween',icon:'🎃',name:'CUENTOS DE TERROR',desc:'Completa la saga de Halloween',check:()=>storySagaDoneCount('halloween')>=sagaAllChapters('halloween').length&&sagaAllChapters('halloween').length>0},
+  {id:'event_navidad',icon:'🎄',name:'SALVASTE LA NAVIDAD',desc:'Completa la saga de Navidad',check:()=>storySagaDoneCount('navidad')>=sagaAllChapters('navidad').length&&sagaAllChapters('navidad').length>0},
+];
+
+// Revisa los 26 logros locales y avisa a BAP (window._bapUnlockAchievement, del script
+// module) de cuáles ya se cumplen. Seguro de llamar muchas veces: BAP ignora los que
+// ya estaban desbloqueados (transacción idempotente).
+function gbSyncBapAchievements(){
+  if(!window._bapUnlockAchievement)return;
+  ACHIEVEMENTS.forEach(a=>{
+    try{ if(a.check())window._bapUnlockAchievement('gb_'+a.id); }catch(e){}
+  });
+}
+
 function closeProfile(){$$('profileModal').style.display='none';}
 function showBapAchievements(){
   const m=$$('bapAchModal');if(!m)return;
   m.style.display='flex';
+  gbSyncBapAchievements();
   if(window._bapRenderAchievements)window._bapRenderAchievements();
 }
 function closeBapAchievements(){$$('bapAchModal').style.display='none';}
@@ -3041,39 +3113,6 @@ function showProfile(){
   achTitle.style.cssText='font-size:7px;color:#cc44ff;letter-spacing:2px;border-bottom:1px solid #1a0a2a;padding-bottom:5px;margin-top:4px;';
   achTitle.textContent='🏅 LOGROS';
   body.appendChild(achTitle);
-
-  const ACHIEVEMENTS=[
-    // ── Progresión general ──────────────────────────────
-    {id:'first_win',icon:'🎉',name:'PRIMERA VICTORIA',desc:'Gana tu primera partida',check:()=>(sv.wins||0)>=1},
-    {id:'win5',icon:'⭐',name:'EN RACHA',desc:'Gana 5 partidas',check:()=>(sv.wins||0)>=5},
-    {id:'win25',icon:'🏆',name:'CAMPEÓN',desc:'Gana 25 partidas',check:()=>(sv.wins||0)>=25},
-    {id:'win50',icon:'👑',name:'LEYENDA DEL PARQUE',desc:'Gana 50 partidas',check:()=>(sv.wins||0)>=50},
-    {id:'games50',icon:'🎮',name:'JUGADOR EMPEDERNIDO',desc:'Juega 50 partidas (ganes o pierdas)',check:()=>(sv.gamesPlayed||0)>=50},
-    {id:'combo5',icon:'🔥',name:'COMBO MASTER',desc:'Consigue un combo x5',check:()=>(sv.comboBest||0)>=5},
-    {id:'combo10',icon:'💥',name:'IMPARABLE',desc:'Consigue un combo x10',check:()=>(sv.comboBest||0)>=10},
-    {id:'all_chars',icon:'👥',name:'PLANTEL COMPLETO',desc:'Desbloquea todos los personajes',check:()=>(sv.unlockedChars||[]).length>=Object.keys(CHARS).length},
-    {id:'rich',icon:'💰',name:'MILLONARIO',desc:'Acumula 500 monedas',check:()=>(sv.coins||0)>=500},
-    {id:'ticket_hoarder',icon:'🎟️',name:'ACAPARADOR DE BOLETOS',desc:'Acumula 20 boletos a la vez',check:()=>(sv.tickets||0)>=20},
-    {id:'collector',icon:'🎨',name:'COLECCIONISTA DE BALONES',desc:'Desbloquea 5 balones distintos',check:()=>BALL_SKINS.filter(b=>b.unlocked).length>=5},
-    {id:'chest_opener',icon:'📦',name:'CAZADOR DE COFRES',desc:'Abre 10 cofres',check:()=>(sv.totalChestsOpened||0)>=10},
-    {id:'chest_opener25',icon:'🗝️',name:'MAESTRO DE COFRES',desc:'Abre 25 cofres',check:()=>(sv.totalChestsOpened||0)>=25},
-    {id:'tournament',icon:'🥇',name:'CAMPEÓN DEL TORNEO',desc:'Gana un torneo',check:()=>(sv.wins||0)>0&&sv.gameMode==='tournament'},
-    {id:'infinite10',icon:'♾️',name:'RESISTENCIA',desc:'Llega al piso 10 en modo Infinito',check:()=>(sv.infiniteBest||0)>=10},
-    {id:'infinite25',icon:'🌌',name:'INAGOTABLE',desc:'Llega al piso 25 en modo Infinito',check:()=>(sv.infiniteBest||0)>=25},
-    // ── Modo Historia ───────────────────────────────────
-    {id:'story',icon:'📖',name:'NARRADOR',desc:'Completa el modo historia',check:()=>(sv.storyChapter||0)>=5},
-    {id:'saga_present',icon:'🌳',name:'DEFENSOR DEL PRESENTE',desc:'Completa toda la saga Presente',check:()=>storySagaDoneCount('present')>=sagaAllChapters('present').length&&sagaAllChapters('present').length>0},
-    {id:'saga_past',icon:'🕰️',name:'GUARDIÁN DEL PASADO',desc:'Completa toda la saga Pasado',check:()=>storySagaDoneCount('past')>=sagaAllChapters('past').length&&sagaAllChapters('past').length>0},
-    {id:'saga_future',icon:'🚀',name:'HÉROE DEL FUTURO',desc:'Completa toda la saga Futuro',check:()=>storySagaDoneCount('future')>=sagaAllChapters('future').length&&sagaAllChapters('future').length>0},
-    {id:'saga_lostTapes',icon:'📼',name:'ARCHIVISTA',desc:'Completa toda la saga The Lost Tapes',check:()=>storySagaDoneCount('lostTapes')>=sagaAllChapters('lostTapes').length&&sagaAllChapters('lostTapes').length>0},
-    {id:'beat_klorgbane',icon:'⚔️',name:'157 AÑOS DESPUÉS',desc:'Derrota a Klorgbane, el archienemigo de Skips',check:()=>!!storyChapDone('present','p6')},
-    {id:'beat_destructor',icon:'🔥',name:'SALVADOR DEL PARQUE',desc:'Derrota al Destructor de Mundos',check:()=>!!storyChapDone('present','p5b')},
-    {id:'beat_antipops',icon:'✨',name:'MIL AÑOS DESPUÉS... GANAMOS',desc:'Derrota a Anti-Pops en el Futuro',check:()=>!!storyChapDone('future','f5')},
-    {id:'unlock_doug',icon:'🎭',name:'IDENTIDAD PROPIA',desc:'Desbloquea a Doug Shablowski',check:()=>(sv.unlockedChars||[]).includes('doug_shablowski')},
-    {id:'unlock_gc',icon:'🛡️',name:'EL JURAMENTO DE SKIPS',desc:'Desbloquea a G.C., el guardián eterno',check:()=>(sv.unlockedChars||[]).includes('gc')},
-    {id:'event_halloween',icon:'🎃',name:'CUENTOS DE TERROR',desc:'Completa la saga de Halloween',check:()=>storySagaDoneCount('halloween')>=sagaAllChapters('halloween').length&&sagaAllChapters('halloween').length>0},
-    {id:'event_navidad',icon:'🎄',name:'SALVASTE LA NAVIDAD',desc:'Completa la saga de Navidad',check:()=>storySagaDoneCount('navidad')>=sagaAllChapters('navidad').length&&sagaAllChapters('navidad').length>0},
-  ];
 
   const achList=document.createElement('div');
   achList.style.cssText='display:flex;flex-direction:column;gap:5px;';
@@ -6243,6 +6282,7 @@ function endGame(win){
     if(win===true){
       const reward=_infCoinReward(floor);
       sv.coins+=reward;sv._lastWinCoins=reward;sv.wins=(sv.wins||0)+1;sv.gamesPlayed=(sv.gamesPlayed||0)+1;
+      setTimeout(gbSyncBapAchievements,50);
       applyBallWinBonus();
       maybeDropWinChest();
       [...selectedChars].forEach(k=>addCharXp(k,20+floor*2));
@@ -6261,6 +6301,7 @@ function endGame(win){
     }else if(win===false){
       if(floor>(sv.infiniteBest||0))sv.infiniteBest=floor;
       sv.gamesPlayed=(sv.gamesPlayed||0)+1;sv.infiniteFloor=1;saveSv();
+      setTimeout(gbSyncBapAchievements,50);
       $$('resTitle').textContent=`FELL ON FLOOR ${floor}`;$$('resTitle').className='resTitle lose';
       $$('resCoins').style.display='none';
       $$('resTip').textContent=`${t('record')} ${sv.infiniteBest||floor}`;
@@ -6282,7 +6323,7 @@ function endGame(win){
     }
     const coinReward=mode==='online'||mode==='online_bot'?80:mode==='tournament'?200:mode==='story'?160:mode==='challenge'?100:120;
     sv.coins+=coinReward;sv._lastWinCoins=coinReward;sv.wins=(sv.wins||0)+1;sv.gamesPlayed=(sv.gamesPlayed||0)+1;
-    if(sv.wins===1&&window._bapUnlockAchievement)window._bapUnlockAchievement('gb_first_win');
+    setTimeout(gbSyncBapAchievements,50);
     applyBallWinBonus();
     maybeDropWinChest();
     [...selectedChars].forEach(k=>addCharXp(k,30));
@@ -6316,7 +6357,6 @@ function endGame(win){
     }}
     chalSession.wins++;chalSession.comboMax=Math.max(chalSession.comboMax,comboMax);
     const noHpLost=teamJ.every(j=>j.hp===j.maxhp);if(noHpLost)chalSession.flawless++;
-    if(noHpLost&&window._bapUnlockAchievement)window._bapUnlockAchievement('gb_perfect');
     if(mode==='challenge'&&sv._activeChallenge){
       const ac=sv._activeChallenge;let prog=sv.challengeProgress[ac.chId]||0;
       if(ac.type==='wins')prog++;
@@ -6389,6 +6429,7 @@ function endGame(win){
       onlineDefeatTxt=` — ${res.rankIcon} ${res.rankName} (${res.win?'+':'−'}${res.lp} LP)`;
     }
     [...selectedChars].forEach(k=>addCharXp(k,10));sv.gamesPlayed=(sv.gamesPlayed||0)+1;saveSv();
+    setTimeout(gbSyncBapAchievements,50);
     const _el2=Math.round((Date.now()-bStats.t0)/1000);const _em2=Math.floor(_el2/60),_es2=_el2%60;
     const _sr2=$$('resStats');if(_sr2)_sr2.innerHTML=`⚔ Daño: <b style="color:#ff6644">${bStats.dmg}</b> &nbsp; 🛡 Bloqueos: <b style="color:#00d4ff">${bStats.blk}</b><br>⚡ Contras: <b style="color:#ffe600">${bStats.cnt}</b> &nbsp; 🔥 Combo: <b style="color:#00ff88">x${comboMax}</b><br>⏱ <b>${_em2}:${String(_es2).padStart(2,'0')}</b> &nbsp; 💠 Power-ups: <b>${bStats.pwup}</b>`;
     $$('resTitle').textContent=t('defeat');$$('resTitle').className='resTitle lose';
