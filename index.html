@@ -151,22 +151,27 @@ const GB_ACHIEVEMENTS = [
   { id:'gb_event_halloween', name:'CUENTOS DE TERROR',             desc:'Completa la saga de Halloween',                    icon:'🎃' },
   { id:'gb_event_navidad',   name:'SALVASTE LA NAVIDAD',           desc:'Completa la saga de Navidad',                      icon:'🎄' },
 ];
+// Rareza (remake propio, no el de Google Play Juegos): umbrales fijos.
 function _bapRarityFromPct(pct){
-  if (pct < 1)  return 'ultra';
-  if (pct < 10) return 'rare';
-  if (pct < 50) return 'uncommon';
-  return 'common';
+  if(pct > 75) return 'common';
+  if(pct > 50) return 'uncommon';
+  if(pct > 30) return 'rare';
+  if(pct > 10) return 'ultra';
+  if(pct > 1)  return 'epic';
+  return 'legendary';
 }
-const _bapRarityLabel = { common:'Común', uncommon:'Poco común', rare:'Raro', ultra:'Ultra raro' };
-const _bapRarityColor = { common:'#9aa0a6', uncommon:'#7cb342', rare:'#4285f4', ultra:'#9c27b0' };
-// Mini-forma de rareza (círculo/cuadrado/rombo/joya), igual que en BAP ID
+const _bapRarityLabel = { common:'Común', uncommon:'Poco común', rare:'Raro', ultra:'Ultra raro', epic:'Épico', legendary:'Legendario' };
+const _bapRarityColor = { common:'#9aa0a6', uncommon:'#7cb342', rare:'#4285f4', ultra:'#9c27b0', epic:'#facc15', legendary:'#ef4444' };
+// Mini-forma de rareza (círculo/cuadrado/rombo/estrella/hexágono/diamante), igual que en BAP ID
 function _bapRarityShape(rarity){
   const col=_bapRarityColor[rarity];
   const base='display:inline-block;width:9px;height:9px;flex-shrink:0;background:'+col+';';
-  if(rarity==='common')   return `<span style="${base}border-radius:50%;"></span>`;
-  if(rarity==='uncommon') return `<span style="${base}border-radius:2px;"></span>`;
-  if(rarity==='rare')     return `<span style="${base}border-radius:1px;transform:rotate(45deg);"></span>`;
-  return `<span style="${base}clip-path:polygon(50% 0%,100% 35%,80% 100%,20% 100%,0% 35%);"></span>`; // ultra: joya
+  if(rarity==='common')    return `<span style="${base}border-radius:50%;"></span>`;
+  if(rarity==='uncommon')  return `<span style="${base}border-radius:2px;"></span>`;
+  if(rarity==='rare')      return `<span style="${base}border-radius:1px;transform:rotate(45deg);"></span>`;
+  if(rarity==='ultra')     return `<span style="${base}clip-path:polygon(50% 0%,90% 20%,100% 55%,50% 100%,0% 55%,10% 20%);"></span>`; // estrella
+  if(rarity==='epic')      return `<span style="${base}clip-path:polygon(25% 0%,75% 0%,100% 50%,75% 100%,25% 100%,0% 50%);"></span>`; // hexágono
+  return `<span style="${base}clip-path:polygon(50% 0%,100% 35%,80% 100%,20% 100%,0% 35%);"></span>`; // legendario: diamante
 }
 function _bapFormatDate(ts){
   if(!ts||!ts.toDate) return '';
