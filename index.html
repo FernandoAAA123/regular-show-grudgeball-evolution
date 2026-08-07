@@ -51,7 +51,7 @@ import { getAuth, onAuthStateChanged, signOut,
          createUserWithEmailAndPassword, signInWithEmailAndPassword,
          setPersistence, browserLocalPersistence }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, doc, setDoc, getDoc, serverTimestamp }
+import { getFirestore, doc, setDoc, getDoc, serverTimestamp, runTransaction, increment, collection, getDocs, getCountFromServer }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { getDatabase, ref, set, get, push, remove, update, onValue, off, child, onDisconnect, serverTimestamp as rtdbTimestamp, query, orderByChild, limitToLast }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
@@ -75,6 +75,161 @@ const BAP_ID_URL = 'https://fernandoaaa.github.io/BAP-STUDIOS/';
 
 // Detectar si la config ya fue reemplazada
 const _fbConfigured = !firebaseConfig.apiKey.startsWith('TU_');
+
+// ──────────────────────────────────────────────────────────
+//  🏆 LOGROS BAP — proyecto de Firebase separado (bap-studios-id)
+//  Solo se usa cuando el jugador inició sesión con BAP ID
+//  (window._fbAuthMode === 'bap'), ya que ahí el uid corresponde
+//  a bap_users/{uid} y no al proyecto propio de Grudgeball.
+// ──────────────────────────────────────────────────────────
+const _bapConfig = {
+  apiKey:            "AIzaSyDYO-VjjLbqrYIWV-mMfKpsR_TvBJZgLZ0",
+  authDomain:        "bap-studios-id.firebaseapp.com",
+  projectId:         "bap-studios-id",
+  storageBucket:     "bap-studios-id.firebasestorage.app",
+  messagingSenderId: "501288448264",
+  appId:             "1:501288448264:web:01cd627b9a63a23e3c3cbd"
+};
+let _bapFs = null;
+try {
+  const _bapApp = initializeApp(_bapConfig, 'bap-achievements');
+  _bapFs = getFirestore(_bapApp);
+} catch(e) { console.warn('[BAP Achievements] Init error:', e.message); }
+
+window._bapUnlockAchievement = async function(achId) {
+  try {
+    if (window._fbAuthMode !== 'bap' || !window._fbUid || !_bapFs) return false;
+    const uid = window._fbUid;
+    const userAchRef = doc(_bapFs, 'bap_users', uid, 'achievements', achId);
+    const statRef    = doc(_bapFs, 'bap_achievement_stats', achId);
+    let unlockedNow = false;
+    await runTransaction(_bapFs, async (tx) => {
+      const already = await tx.get(userAchRef);
+      if (already.exists()) return;
+      tx.set(userAchRef, { unlockedAt: serverTimestamp() });
+      tx.set(statRef, { unlockCount: increment(1) }, { merge: true });
+      unlockedNow = true;
+    });
+    if (unlockedNow) console.log('[BAP Achievements] Desbloqueado:', achId);
+    return unlockedNow;
+  } catch(e) {
+    console.warn('[BAP Achievements] Error al desbloquear', achId, e.message);
+    return false;
+  }
+};
+
+// ── Catálogo de logros de Grudgeball para la ventana estilo Google Play Juegos ──
+// (debe coincidir con los ids usados en bap_id.html → GAME_ACHIEVEMENTS.grudgeball)
+const GB_ACHIEVEMENTS = [
+  { id:'gb_first_win', name:'Primer rencor',    desc:'Gana tu primer partido.',      icon:'🏀' },
+  { id:'gb_perfect',   name:'Partido perfecto', desc:'Gana sin recibir puntos.',     icon:'💯' },
+];
+function _bapRarityFromPct(pct){
+  if (pct < 1)  return 'ultra';
+  if (pct < 10) return 'rare';
+  if (pct < 50) return 'uncommon';
+  return 'common';
+}
+const _bapRarityLabel = { common:'Común', uncommon:'Poco común', rare:'Raro', ultra:'Ultra raro' };
+const _bapRarityColor = { common:'#9aa0a6', uncommon:'#7cb342', rare:'#4285f4', ultra:'#9c27b0' };
+// Mini-forma de rareza (círculo/cuadrado/rombo/joya), igual que en BAP ID
+function _bapRarityShape(rarity){
+  const col=_bapRarityColor[rarity];
+  const base='display:inline-block;width:9px;height:9px;flex-shrink:0;background:'+col+';';
+  if(rarity==='common')   return `<span style="${base}border-radius:50%;"></span>`;
+  if(rarity==='uncommon') return `<span style="${base}border-radius:2px;"></span>`;
+  if(rarity==='rare')     return `<span style="${base}border-radius:1px;transform:rotate(45deg);"></span>`;
+  return `<span style="${base}clip-path:polygon(50% 0%,100% 35%,80% 100%,20% 100%,0% 35%);"></span>`; // ultra: joya
+}
+function _bapFormatDate(ts){
+  if(!ts||!ts.toDate) return '';
+  const d=ts.toDate();
+  const M=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  return d.getDate()+' '+M[d.getMonth()];
+}
+
+let _bapTotalUsersCache = null;
+async function _bapGetTotalUsers(){
+  if (_bapTotalUsersCache !== null) return _bapTotalUsersCache;
+  try {
+    const snap = await getCountFromServer(collection(_bapFs, 'bap_users'));
+    _bapTotalUsersCache = Math.max(1, snap.data().count);
+  } catch(e) { _bapTotalUsersCache = 1; }
+  return _bapTotalUsersCache;
+}
+
+function _bapAchRow(a, rarity, pct, isUnlocked, dateStr){
+  const iconBox = isUnlocked
+    ? `<div style="width:48px;height:48px;border-radius:8px;flex-shrink:0;background:linear-gradient(135deg,#00d4ff,#0057a8);display:flex;align-items:center;justify-content:center;font-size:22px;">${a.icon}</div>`
+    : `<div style="width:48px;height:48px;border-radius:8px;flex-shrink:0;background:#eef0f2;display:flex;align-items:center;justify-content:center;font-size:18px;color:#9aa0a6;">🔒</div>`;
+  return `
+    <div style="display:flex;gap:14px;align-items:flex-start;padding:12px 20px;">
+      ${iconBox}
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:14px;font-weight:600;color:#202124;line-height:1.3;">${a.name}</div>
+        <div style="font-size:13px;color:#5f6368;line-height:1.4;margin-top:1px;">${a.desc}</div>
+        <div style="display:flex;align-items:center;gap:6px;margin-top:5px;">
+          ${_bapRarityShape(rarity)}
+          <span style="font-size:12px;color:#5f6368;">${_bapRarityLabel[rarity]} · ${pct<0.1&&pct>0?'<0.1':pct.toFixed(1)}% lo tiene</span>
+        </div>
+      </div>
+      ${dateStr?`<div style="font-size:12px;color:#9aa0a6;white-space:nowrap;padding-top:2px;flex-shrink:0;">${dateStr}</div>`:''}
+    </div>`;
+}
+function _bapSectionLabel(text){
+  return `<div style="font-size:11px;font-weight:600;letter-spacing:.5px;color:#5f6368;text-transform:uppercase;padding:14px 20px 4px;">${text}</div>`;
+}
+
+window._bapRenderAchievements = async function(){
+  const body = document.getElementById('bapAchBody');
+  const countEl = document.getElementById('bapAchCount');
+  if (!body) return;
+  if (!_bapFs) { body.innerHTML = '<div style="font-size:13px;color:#9aa0a6;text-align:center;padding:30px 20px;">No disponible sin conexión.</div>'; return; }
+  body.innerHTML = '<div style="font-size:13px;color:#9aa0a6;text-align:center;padding:30px 20px;">Cargando…</div>';
+
+  const loggedWithBap = window._fbAuthMode === 'bap' && window._fbUid;
+  try {
+    const totalUsers = await _bapGetTotalUsers();
+    const unlockedMap = new Map(); // id -> unlockedAt
+    if (loggedWithBap) {
+      const snap = await getDocs(collection(_bapFs, 'bap_users', window._fbUid, 'achievements'));
+      snap.forEach(d => unlockedMap.set(d.id, d.data().unlockedAt));
+    }
+    const statDocs = await Promise.all(GB_ACHIEVEMENTS.map(a => getDoc(doc(_bapFs, 'bap_achievement_stats', a.id))));
+
+    const enriched = GB_ACHIEVEMENTS.map((a,i) => {
+      const count = statDocs[i].exists() ? (statDocs[i].data().unlockCount || 0) : 0;
+      const pct = Math.min(100, (count/totalUsers)*100);
+      return { a, pct, rarity: _bapRarityFromPct(pct), isUnlocked: unlockedMap.has(a.id), unlockedAt: unlockedMap.get(a.id) };
+    });
+
+    if (countEl) countEl.textContent = enriched.filter(e=>e.isUnlocked).length + ' / ' + enriched.length;
+
+    const locked = enriched.filter(e => !e.isUnlocked);
+    const unlocked = enriched.filter(e => e.isUnlocked).sort((x,y) => (y.unlockedAt?.toMillis?.()||0) - (x.unlockedAt?.toMillis?.()||0));
+
+    let html = '';
+    if (!loggedWithBap) {
+      html += `<div style="font-size:12px;color:#5f6368;background:#f1f3f4;border-radius:8px;padding:10px 14px;margin:12px 20px 0;line-height:1.6;">Inicia sesión con BAP ID (Ajustes → Cuenta) para desbloquear y guardar estos logros.</div>`;
+    }
+    if (locked.length) {
+      html += _bapSectionLabel('Sugeridos');
+      html += _bapAchRow(locked[0].a, locked[0].rarity, locked[0].pct, false, '');
+    }
+    if (unlocked.length) {
+      html += _bapSectionLabel('Desbloqueados');
+      unlocked.forEach(e => { html += _bapAchRow(e.a, e.rarity, e.pct, true, _bapFormatDate(e.unlockedAt)); });
+    }
+    if (locked.length > 1) {
+      html += _bapSectionLabel('Bloqueados');
+      locked.slice(1).forEach(e => { html += _bapAchRow(e.a, e.rarity, e.pct, false, ''); });
+    }
+    body.innerHTML = html || '<div style="font-size:13px;color:#9aa0a6;text-align:center;padding:30px 20px;">Todavía no hay logros configurados.</div>';
+  } catch(e) {
+    body.innerHTML = '<div style="font-size:13px;color:#c5221f;text-align:center;padding:30px 20px;">No se pudieron cargar los logros.</div>';
+    console.warn('[BAP Achievements] render error:', e.message);
+  }
+};
 
 if (!_fbConfigured) {
   console.warn('[Grudgeball/Firebase] Config no reemplazada — modo offline.');
@@ -480,6 +635,7 @@ body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:9999;
 .mCornerBtn:active{transform:scale(.93);}
 #mBtnTL{top:16px;left:16px;}
 #mBtnTR{top:16px;right:16px;}
+#mBtnTL2{top:84px;left:16px;}
 .mTitleImg{margin-top:clamp(6px,1.5vh,18px);max-width:min(260px,65vw);max-height:16vh;
   height:auto;object-fit:contain;
   filter:drop-shadow(0 0 22px rgba(255,220,0,.55));}
@@ -1068,8 +1224,9 @@ body.mode-pc #sModes > *{
   </div>
 </div>
 
-<div class="mCornerBtn" id="mBtnTL" title="Perfil y Logros" onclick="showProfile()">🎮</div>
+<div class="mCornerBtn" id="mBtnTL" title="Perfil y Logros" onclick="showProfile()">👤</div>
 <div class="mCornerBtn" id="mBtnTR" title="Configuracion" onclick="showSettings()">⚙️</div>
+<div class="mCornerBtn" id="mBtnTL2" title="Logros BAP" onclick="showBapAchievements()">🎮</div>
 
 <div id="settingsModal" style="display:none;position:fixed;inset:0;z-index:900;background:rgba(0,0,0,.78);align-items:center;justify-content:center;flex-direction:column;">
   <div style="background:#0d0d22;border:3px solid #aa44dd;max-width:340px;width:90%;max-height:88vh;overflow:hidden;display:flex;flex-direction:column;">
@@ -1141,6 +1298,25 @@ body.mode-pc #sModes > *{
     </div>
     <!-- Scrollable body -->
     <div style="overflow-y:auto;padding:16px 20px 20px;display:flex;flex-direction:column;gap:14px;" id="profileBody"></div>
+  </div>
+</div>
+
+<!-- BAP ACHIEVEMENTS MODAL — réplica del look de Google Play Juegos -->
+<div id="bapAchModal" style="display:none;position:fixed;inset:0;z-index:900;background:rgba(0,0,0,.55);align-items:center;justify-content:center;">
+  <div style="background:#fff;color:#202124;font-family:Roboto,Arial,sans-serif;width:92%;max-width:420px;max-height:88vh;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.5);">
+    <!-- Header -->
+    <div style="display:flex;align-items:center;gap:12px;padding:18px 16px 4px;flex-shrink:0;">
+      <img src="https://chibi.iitranq.co.uk/mw7fgng37rnJ.png" style="width:34px;height:34px;border-radius:8px;object-fit:cover;flex-shrink:0;">
+      <div style="font-size:20px;font-weight:500;flex:1;">Logros</div>
+      <button onclick="closeBapAchievements()" style="border:none;background:none;font-size:18px;color:#5f6368;cursor:pointer;padding:6px 8px;line-height:1;">✕</button>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;padding:6px 20px 16px;flex-shrink:0;">
+      <div style="font-size:28px;line-height:1;">🏆</div>
+      <div id="bapAchCount" style="font-size:26px;font-weight:400;color:#202124;">0 / 0</div>
+    </div>
+    <div style="height:1px;background:#e8eaed;flex-shrink:0;"></div>
+    <!-- Scrollable body -->
+    <div style="overflow-y:auto;" id="bapAchBody"></div>
   </div>
 </div>
 
@@ -1501,7 +1677,6 @@ body.mode-pc #sModes > *{
     <!-- CHAR PICKER -->
     <div style="width:100%;background:rgba(0,0,0,.35);border:1px solid #1a1a3a;border-radius:12px;padding:8px 10px;">
       <div style="font-size:6px;color:#445;margin-bottom:7px;letter-spacing:1px;">ELIGE 3 PERSONAJES · TOCA SELECCIONADO = LÍDER ⭐</div>
-      <div id="storyCharConditionsBanner" style="display:none;font-size:6px;line-height:1.9;margin-bottom:7px;padding:5px 8px;border-radius:6px;"></div>
       <div class="iconGrid" id="csCards" style="flex-shrink:0;gap:8px;justify-content:flex-start;"></div>
     </div>
 
@@ -1715,16 +1890,16 @@ body.mode-pc #sModes > *{
       </div>
     </div>
     <!-- ARC: THE LOST TAPES -->
-    <div onclick="selectArc('lostTapes')" style="width:100%;max-width:500px;border:3px solid #ffee00;border-radius:16px;overflow:hidden;cursor:pointer;transition:all .18s;background:linear-gradient(145deg,#0a0a00,#050500);box-shadow:0 0 30px rgba(255,238,0,.15);position:relative;" onmouseenter="this.style.boxShadow='0 0 50px rgba(255,238,0,.4)';this.style.transform='translateY(-3px)'" onmouseleave="this.style.boxShadow='0 0 30px rgba(255,238,0,.15)';this.style.transform=''">
-      <div style="position:absolute;top:8px;right:52px;font-size:5px;color:#ffee00;border:1px solid #ffee0088;border-radius:4px;padding:2px 6px;letter-spacing:1px;background:rgba(20,20,0,.8);">2026</div>
+    <div onclick="selectArc('lostTapes')" style="width:100%;max-width:500px;border:3px solid #aaeeff;border-radius:16px;overflow:hidden;cursor:pointer;transition:all .18s;background:linear-gradient(145deg,#001620,#00080c);box-shadow:0 0 30px rgba(170,238,255,.15);position:relative;" onmouseenter="this.style.boxShadow='0 0 50px rgba(170,238,255,.4)';this.style.transform='translateY(-3px)'" onmouseleave="this.style.boxShadow='0 0 30px rgba(170,238,255,.15)';this.style.transform=''">
+      <div style="position:absolute;top:8px;right:52px;font-size:5px;color:#aaeeff;border:1px solid #aaeeff88;border-radius:4px;padding:2px 6px;letter-spacing:1px;background:rgba(0,20,25,.8);">2026</div>
       <div style="display:flex;align-items:stretch;">
         <div style="width:90px;flex-shrink:0;background:linear-gradient(180deg,#2a2a00,#111100);display:flex;align-items:center;justify-content:center;font-size:48px;padding:16px 0;">📼</div>
         <div style="flex:1;padding:14px 16px;">
-          <div style="font-size:11px;color:#ffee00;text-shadow:0 0 10px #ffee00;letter-spacing:2px;margin-bottom:5px;">THE LOST TAPES</div>
+          <div style="font-size:11px;color:#aaeeff;text-shadow:0 0 10px #aaeeff;letter-spacing:2px;margin-bottom:5px;">THE LOST TAPES</div>
           <div style="font-size:6px;color:#888800;line-height:1.9;margin-bottom:8px;">La secuela oficial de 2026. Cintas de VHS con episodios que nunca llegaron a emitirse. La pandilla del Parque vuelve.</div>
           <div id="arcLostTapesProgress" style="font-size:6px;color:#666600;"></div>
         </div>
-        <div style="width:44px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:20px;color:#ffee0055;">▶</div>
+        <div style="width:44px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:20px;color:#aaeeff55;">▶</div>
       </div>
     </div>
     <!-- ARC: EVENTOS -->
@@ -2395,7 +2570,17 @@ function _pickWeightedRarity(boost){
 }
 function _rollChestReward(boost){
   const r=Math.random();
-  if(r<0.55){
+  if(r<0.15){
+    // Carga de POWER-UP: además de fichas de balón/personaje, los cofres también pueden dar
+    // cargas de potenciadores — garantizan que ese power-up aparezca antes en tu próxima partida.
+    const rarity=_pickWeightedRarity(boost);
+    let candidates=POWERUPS.filter(p=>p.rarity===rarity);
+    if(!candidates.length)candidates=POWERUPS;
+    const pu=candidates[Math.floor(Math.random()*candidates.length)];
+    const amt=pu.rarity==='common'?3:pu.rarity==='rare'?2:1;
+    return {kind:'powerup',powerupId:pu.id,amt};
+  }
+  if(r<0.62){
     // Ficha de PERSONAJE: elige un personaje específico al azar, ponderado por su rareza
     const pool=_eligibleChestChars();
     if(!pool.length)return _rollBallReward(boost);
@@ -2440,7 +2625,8 @@ function _resolveChestOpen(chestType){
   const chestDef=CHEST_TYPES[chestType]||{};
   const boost=chestDef.weightBoost||0;
   const numRolls=chestDef.rolls||2;
-  sv.charShards=sv.charShards||{};sv.ballShards=sv.ballShards||{};
+  sv.totalChestsOpened=(sv.totalChestsOpened||0)+1;
+  sv.charShards=sv.charShards||{};sv.ballShards=sv.ballShards||{};sv.powerupCharges=sv.powerupCharges||{};
   const rewards=[];for(let i=0;i<numRolls;i++)rewards.push(_rollChestReward(boost));
   const resultItems=[];
   rewards.forEach(r=>{
@@ -2452,6 +2638,12 @@ function _resolveChestOpen(chestType){
       sv.charShards[r.charKey]=(sv.charShards[r.charKey]||0)+r.amt;
       const c=CHARS[r.charKey];
       resultItems.push({img:c.shardImg||c.icon||c.img,emoji:'🧍',label:'+'+r.amt+' '+charName(c),col:RARITY_COLOR[c.rarity||'common'],rarity:c.rarity||'common'});
+    }else if(r.kind==='powerup'){
+      sv.powerupCharges[r.powerupId]=(sv.powerupCharges[r.powerupId]||0)+r.amt;
+      const p=POWERUPS.find(x=>x.id===r.powerupId);
+      const puEmoji=(p.name.match(/^\S+/)||['⚡'])[0];
+      const puLabel=p.name.replace(/^\S+\s*/,'');
+      resultItems.push({emoji:puEmoji,label:'+'+r.amt+' cargas de '+puLabel,col:RARITY_COLOR[p.rarity]||'#fff',rarity:p.rarity});
     }
   });
   saveSv();
@@ -2658,7 +2850,7 @@ function show(id){
   document.querySelectorAll('.scr').forEach(s=>s.classList.remove('on'));
   $$(id).classList.add('on');
   $$(id).scrollTop=0;
-  const onMenu=id==='sMenu';[$$('mBtnTL'),$$('mBtnTR')].forEach(b=>{if(b)b.style.display=onMenu?'flex':'none';});
+  const onMenu=id==='sMenu';[$$('mBtnTL'),$$('mBtnTR'),$$('mBtnTL2')].forEach(b=>{if(b)b.style.display=onMenu?'flex':'none';});
   if(id==='sRoster')buildRoster();
   if(id==='sModes'){updateStoryProgress();buildModeRoster();}
   if(id==='sChar')buildCharSelect();
@@ -2791,6 +2983,12 @@ async function installPwa(){
 document.addEventListener('DOMContentLoaded', _refreshPwaInstallSection);
 
 function closeProfile(){$$('profileModal').style.display='none';}
+function showBapAchievements(){
+  const m=$$('bapAchModal');if(!m)return;
+  m.style.display='flex';
+  if(window._bapRenderAchievements)window._bapRenderAchievements();
+}
+function closeBapAchievements(){$$('bapAchModal').style.display='none';}
 function showProfile(){
   const body=$$('profileBody');if(!body)return;
   body.innerHTML='';
@@ -2845,16 +3043,36 @@ function showProfile(){
   body.appendChild(achTitle);
 
   const ACHIEVEMENTS=[
+    // ── Progresión general ──────────────────────────────
     {id:'first_win',icon:'🎉',name:'PRIMERA VICTORIA',desc:'Gana tu primera partida',check:()=>(sv.wins||0)>=1},
     {id:'win5',icon:'⭐',name:'EN RACHA',desc:'Gana 5 partidas',check:()=>(sv.wins||0)>=5},
     {id:'win25',icon:'🏆',name:'CAMPEÓN',desc:'Gana 25 partidas',check:()=>(sv.wins||0)>=25},
+    {id:'win50',icon:'👑',name:'LEYENDA DEL PARQUE',desc:'Gana 50 partidas',check:()=>(sv.wins||0)>=50},
+    {id:'games50',icon:'🎮',name:'JUGADOR EMPEDERNIDO',desc:'Juega 50 partidas (ganes o pierdas)',check:()=>(sv.gamesPlayed||0)>=50},
     {id:'combo5',icon:'🔥',name:'COMBO MASTER',desc:'Consigue un combo x5',check:()=>(sv.comboBest||0)>=5},
     {id:'combo10',icon:'💥',name:'IMPARABLE',desc:'Consigue un combo x10',check:()=>(sv.comboBest||0)>=10},
-    {id:'all_chars',icon:'👥',name:'COLECCIONISTA',desc:'Desbloquea todos los personajes',check:()=>(sv.unlockedChars||[]).length>=Object.keys(CHARS).length},
+    {id:'all_chars',icon:'👥',name:'PLANTEL COMPLETO',desc:'Desbloquea todos los personajes',check:()=>(sv.unlockedChars||[]).length>=Object.keys(CHARS).length},
     {id:'rich',icon:'💰',name:'MILLONARIO',desc:'Acumula 500 monedas',check:()=>(sv.coins||0)>=500},
-    {id:'story',icon:'📖',name:'NARRADOR',desc:'Completa el modo historia',check:()=>(sv.storyChapter||0)>=5},
+    {id:'ticket_hoarder',icon:'🎟️',name:'ACAPARADOR DE BOLETOS',desc:'Acumula 20 boletos a la vez',check:()=>(sv.tickets||0)>=20},
+    {id:'collector',icon:'🎨',name:'COLECCIONISTA DE BALONES',desc:'Desbloquea 5 balones distintos',check:()=>BALL_SKINS.filter(b=>b.unlocked).length>=5},
+    {id:'chest_opener',icon:'📦',name:'CAZADOR DE COFRES',desc:'Abre 10 cofres',check:()=>(sv.totalChestsOpened||0)>=10},
+    {id:'chest_opener25',icon:'🗝️',name:'MAESTRO DE COFRES',desc:'Abre 25 cofres',check:()=>(sv.totalChestsOpened||0)>=25},
     {id:'tournament',icon:'🥇',name:'CAMPEÓN DEL TORNEO',desc:'Gana un torneo',check:()=>(sv.wins||0)>0&&sv.gameMode==='tournament'},
-    {id:'collector',icon:'🎨',name:'COLECCIONISTA',desc:'Desbloquea 5 balones distintos',check:()=>BALL_SKINS.filter(b=>b.unlocked).length>=5},
+    {id:'infinite10',icon:'♾️',name:'RESISTENCIA',desc:'Llega al piso 10 en modo Infinito',check:()=>(sv.infiniteBest||0)>=10},
+    {id:'infinite25',icon:'🌌',name:'INAGOTABLE',desc:'Llega al piso 25 en modo Infinito',check:()=>(sv.infiniteBest||0)>=25},
+    // ── Modo Historia ───────────────────────────────────
+    {id:'story',icon:'📖',name:'NARRADOR',desc:'Completa el modo historia',check:()=>(sv.storyChapter||0)>=5},
+    {id:'saga_present',icon:'🌳',name:'DEFENSOR DEL PRESENTE',desc:'Completa toda la saga Presente',check:()=>storySagaDoneCount('present')>=sagaAllChapters('present').length&&sagaAllChapters('present').length>0},
+    {id:'saga_past',icon:'🕰️',name:'GUARDIÁN DEL PASADO',desc:'Completa toda la saga Pasado',check:()=>storySagaDoneCount('past')>=sagaAllChapters('past').length&&sagaAllChapters('past').length>0},
+    {id:'saga_future',icon:'🚀',name:'HÉROE DEL FUTURO',desc:'Completa toda la saga Futuro',check:()=>storySagaDoneCount('future')>=sagaAllChapters('future').length&&sagaAllChapters('future').length>0},
+    {id:'saga_lostTapes',icon:'📼',name:'ARCHIVISTA',desc:'Completa toda la saga The Lost Tapes',check:()=>storySagaDoneCount('lostTapes')>=sagaAllChapters('lostTapes').length&&sagaAllChapters('lostTapes').length>0},
+    {id:'beat_klorgbane',icon:'⚔️',name:'157 AÑOS DESPUÉS',desc:'Derrota a Klorgbane, el archienemigo de Skips',check:()=>!!storyChapDone('present','p6')},
+    {id:'beat_destructor',icon:'🔥',name:'SALVADOR DEL PARQUE',desc:'Derrota al Destructor de Mundos',check:()=>!!storyChapDone('present','p5b')},
+    {id:'beat_antipops',icon:'✨',name:'MIL AÑOS DESPUÉS... GANAMOS',desc:'Derrota a Anti-Pops en el Futuro',check:()=>!!storyChapDone('future','f5')},
+    {id:'unlock_doug',icon:'🎭',name:'IDENTIDAD PROPIA',desc:'Desbloquea a Doug Shablowski',check:()=>(sv.unlockedChars||[]).includes('doug_shablowski')},
+    {id:'unlock_gc',icon:'🛡️',name:'EL JURAMENTO DE SKIPS',desc:'Desbloquea a G.C., el guardián eterno',check:()=>(sv.unlockedChars||[]).includes('gc')},
+    {id:'event_halloween',icon:'🎃',name:'CUENTOS DE TERROR',desc:'Completa la saga de Halloween',check:()=>storySagaDoneCount('halloween')>=sagaAllChapters('halloween').length&&sagaAllChapters('halloween').length>0},
+    {id:'event_navidad',icon:'🎄',name:'SALVASTE LA NAVIDAD',desc:'Completa la saga de Navidad',check:()=>storySagaDoneCount('navidad')>=sagaAllChapters('navidad').length&&sagaAllChapters('navidad').length>0},
   ];
 
   const achList=document.createElement('div');
@@ -3012,7 +3230,7 @@ const CHARS={
     rarity:'common',rank:1,shardImg:'https://chibi.iitranq.co.uk/nt7oh2f6OSyR.jpg',
     sprites:mkSprites(
       'https://chibi.iitranq.co.uk/AjLVlYgSczxD.png',// idle
-      'https://chibi.iitranq.co.uk/vjcVXwKHOOjM.png',// walk/skip (GIF)
+      null,// walk/skip — antes usaba por error una imagen de Mordecai corriendo; se cae a su propio idle (canónicamente Skips SALTA, no corre)
       'https://static.wikia.nocookie.net/regularshow/images/e/e4/Skips_throws.png/revision/latest/scale-to-width-down/200',// throw
       'https://static.wikia.nocookie.net/regularshow/images/2/2e/Skips_flexing.png/revision/latest/scale-to-width-down/200',// shield (arms up)
       'https://static.wikia.nocookie.net/regularshow/images/5/5c/Skips_thinking.png/revision/latest/scale-to-width-down/200',// hurt
@@ -3363,6 +3581,9 @@ const ENEMY_DEFS=[
   {name:'Oso de la Muerte',col:'#5c3a1e',img:null,sprites:mkSprites(null),super:'Zarpazo Mortal',superFn:'eSuperOsoMuerte'}, // S3E35 "Death Bear" — leyenda urbana del zoológico abandonado, real después de todo
   {name:'Piloto de Combate',col:'#8899aa',hp:6,dmgBoost:1,img:null,sprites:mkSprites(null),super:'Ataque Aéreo',superFn:'eSuperPilotoCombate'}, // Lost Tapes "Skips' Luau" — confunde el aerodeslizador con un OVNI
   {name:'Pandilla de las Cuchillas',col:'#cc0044',hp:7,dmgBoost:2,img:null,sprites:mkSprites(null),super:'Remolino de Cuchillas',superFn:'eSuperPandillaCuchillas'}, // Lost Tapes "Blade Games" — la pandilla de patinadores que aparece en el "modo difícil" de las tareas gamificadas
+  {name:'Mago Vengativo',col:'#8844aa',hp:6,dmgBoost:2,img:null,sprites:mkSprites(null),super:'Transformación Maldita',superFn:'eSuperMagoVengativo'}, // Terror Tales of the Park (S3E4) "In the House" — convierte a Rigby en casa y mata a todos uno por uno; el giro final revela que Rigby ERA el mago
+  {name:'Jampft',col:'#559999',hp:5,dmgBoost:1,img:null,sprites:mkSprites(null),super:'Cinta Robada',superFn:'eSuperJampft'}, // Lost Tapes "Fix That Tape" (piloto) — mascota/vocero de JampftCo ("Junte Todos los recuerdos y Preserve las Cintas Falladas"), se ofrece amablemente a "mejorar" la cinta de Pops digitalizándola, pero en realidad las destruye tras copiarlas — villano de agenda oculta
+  {name:'Quillgin',col:'#22aa66',hp:7,dmgBoost:2,img:null,sprites:mkSprites(null),super:'Caja de la Maldad',superFn:'eSuperQuillgin'}, // Especial de Navidad S4E13 — ex ayudante de Santa, robó la caja que revela la maldad de quien la mira
 ];
 
 // ── Retratos de DIÁLOGO ──────────────────────────────────────
@@ -3481,16 +3702,20 @@ const POWERUPS=[
   {id:'fireball',   name:'🔥 FIREBALL',  col:'#ff4400',rarity:'common',   desc:'+3 daño próximo tiro',       cdBase:45,duration:1, imgUrl:'https://placehold.co/64x64/ff4400/fff?text=🔥'},
   {id:'speedball',  name:'⚡ SPEEDBALL', col:'#00ccff',rarity:'common',   desc:'Balón imposible de bloquear',cdBase:45,duration:1, imgUrl:'https://placehold.co/64x64/00ccff/fff?text=⚡'},
   {id:'heal',       name:'❤️ CURACIÓN',  col:'#ff5577',rarity:'common',   desc:'+1 HP al personaje activo',  cdBase:45,duration:0, imgUrl:'https://placehold.co/64x64/ff5577/fff?text=❤️'},
+  {id:'pizzafist',  name:'🍕 PIZZA DE FIST PUMP',col:'#ffaa00',rarity:'common',desc:'+15% rabia al instante (ref. la banda Fist Pump)',cdBase:45,duration:0, imgUrl:'https://placehold.co/64x64/ffaa00/fff?text=🍕'},
   // ── Raros ──────────────────────────────────────────────
   {id:'poisonball', name:'☠️ POISONBALL',col:'#00cc44',rarity:'rare',     desc:'El objetivo pierde HP/turno',cdBase:35,duration:3, imgUrl:'https://placehold.co/64x64/00cc44/fff?text=☠️'},
   {id:'rageboost',  name:'💜 RABIA+',    col:'#cc44ff',rarity:'rare',     desc:'+40% rabia instantáneo',     cdBase:35,duration:0, imgUrl:'https://placehold.co/64x64/cc44ff/fff?text=💜'},
   {id:'armor',      name:'🛡 ARMADURA',  col:'#aaaaaa',rarity:'rare',     desc:'Absorbe 1 golpe gratis',     cdBase:35,duration:2, imgUrl:'https://placehold.co/64x64/aaaaaa/fff?text=🛡'},
+  {id:'megaheal',   name:'💖 MEGA HEAL', col:'#ff2277',rarity:'rare',     desc:'+2 HP a todo el equipo',    cdBase:35,duration:0, imgUrl:'https://placehold.co/64x64/ff2277/fff?text=💖'},
+  {id:'thomascoffee',name:'☕ CAFÉ DE THOMAS',col:'#8a5a2a',rarity:'rare', desc:'Tu próximo lanzamiento no gasta cooldown (ref. Thomas y su café)',cdBase:35,duration:0, imgUrl:'https://placehold.co/64x64/8a5a2a/fff?text=☕'},
   // ── Épicos ─────────────────────────────────────────────
   {id:'blastball',  name:'💥 BLASTBALL', col:'#ff8800',rarity:'epic',     desc:'AOE — daña objetivo y adyacentes',cdBase:25,duration:1, imgUrl:'https://placehold.co/64x64/ff8800/fff?text=💥'},
   {id:'grabball',   name:'🧲 GRAB BALL', col:'#ffe600',rarity:'epic',     desc:'Roba el balón desde cualquier lugar',cdBase:25,duration:1, imgUrl:'https://placehold.co/64x64/ffe600/000?text=🧲'},
+  {id:'skipsdance', name:'💃 DANZA DE SKIPS',col:'#00eaff',rarity:'epic', desc:'Congela a un rival al azar 1 turno (ref. la danza ceremonial de Skips)',cdBase:25,duration:0, imgUrl:'https://placehold.co/64x64/00eaff/000?text=💃'},
   // ── Legendarios ────────────────────────────────────────
-  {id:'megaheal',   name:'💖 MEGA HEAL', col:'#ff2277',rarity:'legendary',desc:'+2 HP a todo el equipo',    cdBase:15,duration:0, imgUrl:'https://placehold.co/64x64/ff2277/fff?text=💖'},
   {id:'doubleball', name:'🌀 DOUBLE SHOT',col:'#7700ff',rarity:'legendary',desc:'Lanza el balón dos veces seguidas',cdBase:15,duration:2, imgUrl:'https://placehold.co/64x64/7700ff/fff?text=🌀'},
+  {id:'fistsofjustice',name:'✊ PUÑOS DE LA JUSTICIA',col:'#ffcc00',rarity:'legendary',desc:'+5 daño e ignora armadura (ref. los guanteletes de Skips vs. Klorgbane)',cdBase:15,duration:1, imgUrl:'https://placehold.co/64x64/ffcc00/000?text=✊'},
 ];
 
 // ═══════════════════════════════════════════════
@@ -3721,19 +3946,8 @@ function makeCharIcon(k,mode){
     const rarity=c.rarity||'common';const rcol=RARITY_COLOR[rarity];
     inner+=`<div class="iconLockBadge"><span>🔒</span><span style="font-size:5px;color:${rcol};margin-top:3px;letter-spacing:.3px;">${RARITY_LABEL[rarity]}</span></div>`;
   }
-  // Condiciones de capítulo de historia: bloqueado para esta batalla u obligatorio en el equipo
-  let _storyLocked=false;
-  if(mode==='team'&&sv.gameMode==='story'){
-    if(sv._storyBannedChars&&sv._storyBannedChars.includes(k)){
-      _storyLocked=true;
-      inner+=`<div style="position:absolute;inset:0;background:rgba(120,0,0,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:5;"><span style="font-size:16px;">🚫</span><span style="font-size:4.5px;color:#ff8888;letter-spacing:.3px;margin-top:2px;">BLOQUEADO</span></div>`;
-    }else if(sv._storyRequiredChar===k){
-      inner+=`<div style="position:absolute;bottom:0;left:0;right:0;background:#ffaa00;color:#000;font-size:4.5px;font-weight:bold;text-align:center;padding:1px;z-index:4;letter-spacing:.3px;">★ OBLIGATORIO</div>`;
-    }
-  }
   d.innerHTML=inner;
   d.onclick=()=>{
-    if(_storyLocked){toast('🚫 '+charName(c)+' no puede usarse en este capítulo','#ff4444');return;}
     if(!isUnlocked){openCardPopup(k,'roster');}
     else if(mode==='team'){openCardPopup(k,'team');}
     else{openCardPopup(k,mode||'roster');}
@@ -4030,20 +4244,6 @@ function buildCharSelect(){
   container.innerHTML='';Object.entries(CHARS).forEach(([k])=>{
     if(!sv.unlockedChars.includes(k))return;container.appendChild(makeCharIcon(k,'team'));
   });buildLeaderBuff();buildVsEnemySlots();
-  // Banner de condiciones especiales del capítulo (requiere/bloquea personajes)
-  const banner=$$('storyCharConditionsBanner');
-  if(banner){
-    if(sv.gameMode==='story'&&(sv._storyRequiredChar||(sv._storyBannedChars&&sv._storyBannedChars.length))){
-      let html='';
-      if(sv._storyRequiredChar){const rc=CHARS[sv._storyRequiredChar];html+=`<div style="color:#ffaa00;">⭐ OBLIGATORIO: ${rc?charName(rc):sv._storyRequiredChar}</div>`;}
-      if(sv._storyBannedChars&&sv._storyBannedChars.length){
-        const names=sv._storyBannedChars.map(k=>CHARS[k]?charName(CHARS[k]):k).join(', ');
-        html+=`<div style="color:#ff6666;">🚫 BLOQUEADO: ${names}</div>`;
-      }
-      banner.innerHTML=html;banner.style.display='block';
-      banner.style.background='rgba(255,150,0,.08)';banner.style.border='1px solid rgba(255,150,0,.3)';
-    }else{banner.style.display='none';banner.innerHTML='';}
-  }
 }
 function buildTeamSlots(){
   const wrap=$$('teamSlots');if(!wrap)return;wrap.innerHTML='';
@@ -4093,15 +4293,12 @@ function effectiveBaseChar(key){
   return(c&&c.baseChar)||key;
 }
 function teamToggleChar(k){
-  if(selectedChars.has(k)){
-    if(sv.gameMode==='story'&&sv._storyRequiredChar===k){toast('⭐ '+charName(CHARS[k])+' es obligatorio en este capítulo','#ffaa00');return;}
-    if(leaderKey===k){const others=[...selectedChars].filter(x=>x!==k);if(others.length)leaderKey=others[0];}if(selectedChars.size>1)selectedChars.delete(k);}
+  if(selectedChars.has(k)){if(leaderKey===k){const others=[...selectedChars].filter(x=>x!==k);if(others.length)leaderKey=others[0];}if(selectedChars.size>1)selectedChars.delete(k);}
   else{
-    if(sv.gameMode==='story'&&sv._storyBannedChars&&sv._storyBannedChars.includes(k)){toast('🚫 '+charName(CHARS[k])+' no puede usarse en este capítulo','#ff4444');return;}
     const newRoot=effectiveBaseChar(k);
     const dupe=[...selectedChars].find(x=>effectiveBaseChar(x)===newRoot);
     if(dupe){toast('Ya tienes a '+charName(CHARS[dupe])+' en el equipo (misma base)','#ff4444');return;}
-    if(selectedChars.size>=3){const oldest=[...selectedChars].find(x=>x!==leaderKey&&x!==sv._storyRequiredChar);if(oldest)selectedChars.delete(oldest);}selectedChars.add(k);
+    if(selectedChars.size>=3){const oldest=[...selectedChars].find(x=>x!==leaderKey);if(oldest)selectedChars.delete(oldest);}selectedChars.add(k);
   }
   if(selectedChars.has(k))leaderKey=k;buildCharSelect();
 }
@@ -4657,9 +4854,22 @@ function _applyArenaBg(idx){
 }
 function _resetArenaBg(){const el=$$('sGame');if(el)el.style.background='var(--BG)';}
 function applyLeaderBuff(){if(!leaderKey||!CHARS[leaderKey])return;leaderBuffActive.key=leaderKey;leaderBuffActive.desc=CHARS[leaderKey].leaderBuff;spawnFloat('BUFF: '+CHARS[leaderKey].name,W/2,H/2-60,'#ffe600');}
-function spawnFloorPowerup(){if(!active)return;if(myNetRole()==='guest')return;const def=POWERUPS[Math.floor(Math.random()*POWERUPS.length)];floorPowerups.push({x:W/4+Math.random()*(W/2),y:60+Math.random()*(H-120),def,pulse:0});if(active)setTimeout(spawnFloorPowerup,8000+Math.random()*6000);}
+function spawnFloorPowerup(){
+  if(!active)return;if(myNetRole()==='guest')return;
+  let def;
+  // Si el jugador tiene cargas de power-up compradas en cofres, priorizarlas (y consumir 1 carga)
+  const chargedIds=Object.keys(sv.powerupCharges||{}).filter(id=>sv.powerupCharges[id]>0);
+  if(chargedIds.length&&Math.random()<0.5){
+    const id=chargedIds[Math.floor(Math.random()*chargedIds.length)];
+    def=POWERUPS.find(p=>p.id===id);
+    if(def){sv.powerupCharges[id]--;saveSv();}
+  }
+  if(!def)def=POWERUPS[Math.floor(Math.random()*POWERUPS.length)];
+  floorPowerups.push({x:W/4+Math.random()*(W/2),y:60+Math.random()*(H-120),def,pulse:0});
+  if(active)setTimeout(spawnFloorPowerup,8000+Math.random()*6000);
+}
 function checkBallPickupPowerup(){if(!floorPowerups.length)return;for(let i=floorPowerups.length-1;i>=0;i--){const p=floorPowerups[i];const dx=ball.x-p.x,dy=ball.y-p.y;if(Math.sqrt(dx*dx+dy*dy)<22){applyPowerup(p.def);floorPowerups.splice(i,1);}}}
-function applyPowerup(def){sfxPwup();bStats.pwup++;showPowerup(def.name+' — '+def.desc,def.col);if(def.id==='fireball'){ball.type='fireball';activePowerup=def;}else if(def.id==='blastball'){ball.type='blastball';activePowerup=def;}else if(def.id==='poisonball'){ball.type='poisonball';activePowerup=def;}else if(def.id==='speedball'){ball.type='speedball';activePowerup=def;}else if(def.id==='armor'){armorShield=def.duration;teamJ.filter(j=>j.alive).forEach(j=>j.armor=def.duration);spawnFloat('ARMADURA!',W/4,H/2,'#aaaaaa');}else if(def.id==='heal'){const target=ball.owner||teamJ.find(j=>j.alive);if(target)target.heal(1);}else if(def.id==='rageboost'){addRage('j',40);spawnFloat('+RABIA!',W/4,H/2,'#cc44ff');}else if(def.id==='grabball'){activePowerup=def;spawnFloat('🧲 GRAB BALL!',W/4,H/2,'#ffe600');}else if(def.id==='megaheal'){teamJ.filter(j=>j.alive).forEach(j=>j.heal(2));spawnFloat('💖 MEGA HEAL!',W/4,H/2,'#ff2277');}else if(def.id==='doubleball'){activePowerup=def;spawnFloat('🌀 DOUBLE SHOT!',W/4,H/2,'#7700ff');}$$('pwupDisplay').textContent=activePowerup?activePowerup.name+' ACTIVO':'';}
+function applyPowerup(def){sfxPwup();bStats.pwup++;showPowerup(def.name+' — '+def.desc,def.col);if(def.id==='fireball'){ball.type='fireball';activePowerup=def;}else if(def.id==='blastball'){ball.type='blastball';activePowerup=def;}else if(def.id==='poisonball'){ball.type='poisonball';activePowerup=def;}else if(def.id==='speedball'){ball.type='speedball';activePowerup=def;}else if(def.id==='armor'){armorShield=def.duration;teamJ.filter(j=>j.alive).forEach(j=>j.armor=def.duration);spawnFloat('ARMADURA!',W/4,H/2,'#aaaaaa');}else if(def.id==='heal'){const target=ball.owner||teamJ.find(j=>j.alive);if(target)target.heal(1);}else if(def.id==='rageboost'){addRage('j',40);spawnFloat('+RABIA!',W/4,H/2,'#cc44ff');}else if(def.id==='grabball'){activePowerup=def;spawnFloat('🧲 GRAB BALL!',W/4,H/2,'#ffe600');}else if(def.id==='megaheal'){teamJ.filter(j=>j.alive).forEach(j=>j.heal(2));spawnFloat('💖 MEGA HEAL!',W/4,H/2,'#ff2277');}else if(def.id==='doubleball'){activePowerup=def;spawnFloat('🌀 DOUBLE SHOT!',W/4,H/2,'#7700ff');}else if(def.id==='pizzafist'){addRage('j',15);spawnFloat('🍕 +RABIA!',W/4,H/2,'#ffaa00');}else if(def.id==='thomascoffee'){const target=ball.owner||teamJ.find(j=>j.alive);if(target)target._throwCooldown=0;spawnFloat('☕ SIN COOLDOWN!',W/4,H/2,'#8a5a2a');}else if(def.id==='skipsdance'){const ve=teamE.filter(j=>j.alive);if(ve.length){const tgt=ve[Math.floor(Math.random()*ve.length)];tgt.frozen=1;spawnFloat('💃 CONGELADO!',tgt.x,tgt.y-20,'#00eaff');}}else if(def.id==='fistsofjustice'){ball.type='fistsofjustice';activePowerup=def;spawnFloat('✊ PUÑOS DE LA JUSTICIA!',W/4,H/2,'#ffcc00');}$$('pwupDisplay').textContent=activePowerup?activePowerup.name+' ACTIVO':'';}
 function updHUD(){
   const jv=teamJ.filter(j=>j.alive).length,ev=teamE.filter(j=>j.alive).length;
   const jTotal=teamJ.length||3,eTotal=teamE.length||3;
@@ -5161,11 +5371,6 @@ function updSimBallBadges(){
 }
 
 function charScreenReady(){
-  if(sv.gameMode==='story'&&sv._storyRequiredChar&&!selectedChars.has(sv._storyRequiredChar)){
-    const rc=CHARS[sv._storyRequiredChar];
-    toast('⭐ Este capítulo requiere a '+(rc?charName(rc):sv._storyRequiredChar)+' en tu equipo','#ffaa00');
-    return;
-  }
   if(isVersus()&&versusPhase===3){
     // Network mode (Versus por Sala / Online): _versusJ1Chars y _versusJ2Chars ya fueron
     // seteados correctamente por _netLaunchGame() con las selecciones reales de host/guest.
@@ -5641,6 +5846,24 @@ function eSuperPandillaCuchillas(e){ // Lost Tapes "Blade Games": remolino de cu
   vj.forEach(t=>{t.takeDmg(2,true);spark(t.x+t.w/2,t.y+t.h/2,'#cc0044',8);});
   spawnFloat('¡REMOLINO DE CUCHILLAS!',W/2,60,'#cc0044');shakeF=14;shakeA=6;
 }
+function eSuperMagoVengativo(e){ // Terror Tales "In the House": transforma a un rival al azar (lo "convierte en casa" = lo congela e inmoviliza)
+  const vj=teamJ.filter(j=>j.alive);if(!vj.length)return;
+  const tgt=vj[Math.floor(Math.random()*vj.length)];
+  tgt.frozen=2;tgt.takeDmg(1,true);
+  spawnFloat('¡TRANSFORMACIÓN MALDITA!',tgt.x,tgt.y-20,'#8844aa');spark(tgt.x+tgt.w/2,tgt.y+tgt.h/2,'#8844aa',14);
+}
+function eSuperJampft(e){ // Lost Tapes "Fix That Tape": "digitaliza" (roba) HP del rival más débil y lo usa para fortalecer a su equipo — igual que hace con las cintas
+  const vj=teamJ.filter(j=>j.alive);if(!vj.length)return;
+  const tgt=vj.reduce((a,b)=>a.hp<b.hp?a:b);
+  tgt.takeDmg(1,true);
+  teamE.filter(j=>j.alive).forEach(j=>{if(j.heal)j.heal(1);});
+  spawnFloat('¡CINTA DIGITALIZADA!',tgt.x,tgt.y-20,'#559999');spark(tgt.x+tgt.w/2,tgt.y+tgt.h/2,'#559999',10);
+}
+function eSuperQuillgin(e){ // Especial de Navidad: la Caja de la Maldad envenena a un rival al azar, sacando lo peor de él
+  const vj=teamJ.filter(j=>j.alive);if(!vj.length)return;
+  const tgt=vj[Math.floor(Math.random()*vj.length)];
+  tgt.poisoned=3;spawnFloat('¡CAJA DE LA MALDAD!',tgt.x,tgt.y-20,'#22aa66');spark(tgt.x+tgt.w/2,tgt.y+tgt.h/2,'#22aa66',12);
+}
 function eSuperUnicornios(e){ // "Fiesta Salvaje": la manada arrastra a todo el equipo rival, como en la carrera de eliminación
   const vj=teamJ.filter(j=>j.alive);if(!vj.length)return;
   vj.forEach(j=>j.takeDmg(1));
@@ -5848,19 +6071,21 @@ function onImpact(){
   if(arenaType==='portals'||arenaType==='mixed'){for(const portal of portals){const dx=ball.x-portal.x,dy=ball.y-portal.y;if(Math.sqrt(dx*dx+dy*dy)<28){const other=portals.find(p=>p!==portal&&Math.abs(p.x-portal.x)>50);if(other){ball.x=other.x;ball.y=other.y;spawnFloat('PORTAL!',ball.x,ball.y,'#aa00ff');}}}}
   if(ball.isPase){ball.owner=dest;ball.charge=Math.min(ball.charge+1,MAX_CHARGE);msg('PASE a '+dest.name+' (CARGA '+ball.charge+')');if(leaderBuffActive.key==='mordecai')ball.charge=Math.min(ball.charge+1,MAX_CHARGE+1);updRageBtn();return;}
   let dodged=false;
-  if(dest.jumping&&ball.type!=='fireball'){dodged=true;msg('¡'+dest.name+' ESQUIVA!');spawnFloat('ESQUIVA!',dest.x+dest.w/2,dest.y-25,'#00ff88');ball.owner=dest;ball.charge=0;resetCombo();}
+  if(dest.jumping&&ball.type!=='fireball'&&ball.type!=='fistsofjustice'){dodged=true;msg('¡'+dest.name+' ESQUIVA!');spawnFloat('ESQUIVA!',dest.x+dest.w/2,dest.y-25,'#00ff88');ball.owner=dest;ball.charge=0;resetCombo();}
   else{let dmg=1+Math.min(ball.charge,MAX_CHARGE);if(src&&src.side==='l')dmg+=(sv.lF-1);
     // Infinite mode: enemy stat boost
     if(src&&src.side==='r'&&src._statBoost>0)dmg+=Math.round(src._statBoost);
     if(comboCount>=5)dmg+=Math.floor(comboCount/5);
+    let _ignoreArmor=false;
     if(ball.type==='fireball'){dmg+=3;spawnFloat('FIREBALL!',dest.x,dest.y-20,'#ff4400');explosion(dest.x+dest.w/2,dest.y);}
     if(ball.type==='poisonball'){dest.poisoned=3;spawnFloat('VENENO!',dest.x,dest.y-20,'#00cc44');}
     if(ball.type==='blastball'){const ot=dest.side==='l'?teamE:teamJ;ot.filter(j=>j.alive&&j!==dest).forEach(j=>{if(Math.sqrt((j.x-dest.x)**2+(j.y-dest.y)**2)<120)j.takeDmg(1);});spawnFloat('BLAST AOE!',dest.x,dest.y-20,'#ff8800');explosion(dest.x+dest.w/2,dest.y);}
+    if(ball.type==='fistsofjustice'){dmg+=5;_ignoreArmor=true;spawnFloat('¡PUÑOS DE LA JUSTICIA!',dest.x,dest.y-20,'#ffcc00');explosion(dest.x+dest.w/2,dest.y);shakeF=16;shakeA=8;}
     // Bonus de RANGO+NIVEL: el personaje que lanza aplica su % de daño (según su rol) como multiplicador
     if(src&&src.key&&CHARS[src.key]){const bonusKey=src._copiedKey||src.key;const dmgBonus=roleBonusParts(bonusKey).dmg;if(dmgBonus>0)dmg=Math.round(dmg*(1+dmgBonus));}
     if(src&&src.side==='l'&&leaderBuffActive.key==='don'&&!_donFirstThrowUsed&&!ball.isPase){_donFirstThrowUsed=true;dmg+=2;spawnFloat('+2 SUGAR RUSH!',src.x+src.w/2,src.y-30,'#dd8844');}
     dmg=applyBallSkinEffect(dmg,src,dest);
-    dest.takeDmg(dmg);msg('¡IMPACTO en '+(dest.nameEs&&_lang==='es'?dest.nameEs:dest.name)+'! -'+dmg+' HP'+(ball.type!=='normal'?' ['+ball.type.toUpperCase()+']':''));
+    dest.takeDmg(dmg,_ignoreArmor);msg('¡IMPACTO en '+(dest.nameEs&&_lang==='es'?dest.nameEs:dest.name)+'! -'+dmg+' HP'+(ball.type!=='normal'?' ['+ball.type.toUpperCase()+']':''));
     shakeF=10;shakeA=6;triggerHitFlash(ball.type==='fireball'?'#ff4400':ball.type==='poisonball'?'#00cc44':'#ffffff');if(dest.alive){ball.owner=dest;}ball.charge=0;
     if(src&&src.side==='l'){addRage('j',15+(ball.type!=='normal'?10:0));addCombo();}else{addRage('e',15);if(src&&src.side==='r')resetCombo();}
     if(!dest.alive)addRage(src&&src.side==='l'?'j':'e',25);
@@ -6057,6 +6282,7 @@ function endGame(win){
     }
     const coinReward=mode==='online'||mode==='online_bot'?80:mode==='tournament'?200:mode==='story'?160:mode==='challenge'?100:120;
     sv.coins+=coinReward;sv._lastWinCoins=coinReward;sv.wins=(sv.wins||0)+1;sv.gamesPlayed=(sv.gamesPlayed||0)+1;
+    if(sv.wins===1&&window._bapUnlockAchievement)window._bapUnlockAchievement('gb_first_win');
     applyBallWinBonus();
     maybeDropWinChest();
     [...selectedChars].forEach(k=>addCharXp(k,30));
@@ -6090,6 +6316,7 @@ function endGame(win){
     }}
     chalSession.wins++;chalSession.comboMax=Math.max(chalSession.comboMax,comboMax);
     const noHpLost=teamJ.every(j=>j.hp===j.maxhp);if(noHpLost)chalSession.flawless++;
+    if(noHpLost&&window._bapUnlockAchievement)window._bapUnlockAchievement('gb_perfect');
     if(mode==='challenge'&&sv._activeChallenge){
       const ac=sv._activeChallenge;let prog=sv.challengeProgress[ac.chId]||0;
       if(ac.type==='wins')prog++;
@@ -7736,7 +7963,7 @@ const STORY_SAGAS={
            {speaker:'MORDECAI',col:'#00d4ff',text:'¡No hay tiempo que perder, el show empieza pronto!'},
          ],
          reward:{coins:190,text:'🎫 +190 🪙 — "Boletos Recuperados"'},
-         unlockChar:'skips',bannedChars:['skips']},
+         unlockChar:'skips'},
        ]},
       {id:'arc2',name:'LOS UNICORNIOS TIENEN QUE IRSE',icon:'🦄',img:null,
        desc:'Un frasco de colonia "Dude Time" atrae a una manada de unicornios fiesteros. (S1E8 "The Unicorns Have Got to Go")',
@@ -7764,7 +7991,7 @@ const STORY_SAGAS={
            {speaker:'MORDECAI',col:'#00d4ff',text:'Perfecto. Rigby, sube al auto. Skips, activa la rampa cuando yo diga.'},
          ],
          reward:{coins:190,text:'🏁 +190 🪙 — "Adiós, Unicornios"'},
-         unlockChar:'pops',bannedChars:['pops']},
+         unlockChar:'pops'},
        ]},
       {id:'arc3',name:'BROMISTAS TELEFÓNICOS',icon:'☎️',img:null,
        desc:'Mordecai y Rigby retan al mejor bromista telefónico del mundo... y terminan atrapados en 1982. (S1E9 "Prank Callers")',
@@ -7792,7 +8019,7 @@ const STORY_SAGAS={
            {speaker:'MORDECAI',col:'#00d4ff',text:'Tienes razón. Hay que ganarle bromeando MEJOR que él.'},
          ],
          reward:{coins:230,text:'📼 +230 🪙 +1🎫 — "De Vuelta al Presente"',tickets:1},
-         unlockChar:'muscleman',bannedChars:['muscleman']},
+         unlockChar:'muscleman'},
        ]},
       {id:'arc4',name:'CHEQUEO DE TEMPORAL',icon:'🎭',img:'https://chibi.iitranq.co.uk/sf5sL6bINMzM.jpg',
        desc:'Rigby contrata a un temporal para que haga su trabajo... y termina perdiendo su propia identidad. (S2E15 "Temp Check")',
@@ -7821,7 +8048,7 @@ const STORY_SAGAS={
            {speaker:'RIGBY',col:'#ff8800',text:'¡Ese es MI trabajo mal pagado y MI identidad! ¡Recupérenlos!'},
          ],
          reward:{coins:240,text:'🎭 +240 🪙 +1🎫 — "Mi Propia Identidad"',tickets:1},
-         unlockChar:'doug_shablowski',bannedChars:['doug_shablowski']},
+         unlockChar:'doug_shablowski'},
        ]},
       {id:'arc5',name:'LA MEJOR HAMBURGUESA DEL MUNDO',icon:'🍔',img:'https://chibi.iitranq.co.uk/aEdvFaKhmk7Y.jpg',
        desc:'El Ulti-Meatum solo se sirve una vez cada 100 años, y Mordecai y Rigby usan un holograma para saltarse el trabajo... con consecuencias. (S3E21 "The Best Burger in the World")',
@@ -7840,7 +8067,7 @@ const STORY_SAGAS={
            {speaker:'RIGBY',col:'#ff8800',text:'¡¿QUÉ?! ¡Se supone que ustedes son NOSOTROS! ¡Recuperemos nuestra propia comida!'},
          ],
          reward:{coins:260,text:'🍔 +260 🪙 +1🎫 — "Clones Fuera de Control"',tickets:1},
-         unlockChar:'holomordecai_and_holorigby',bannedChars:['holomordecai_and_holorigby']},
+         unlockChar:'holomordecai_and_holorigby'},
        ]},
       {id:'arc6',name:'EL ZOOLÓGICO ABANDONADO',icon:'🐻',img:null,
        desc:'Una leyenda urbana del zoológico abandonado del Parque resulta ser completamente real. (S3E35 "Death Bear")',
@@ -7858,7 +8085,7 @@ const STORY_SAGAS={
            {speaker:'RIGBY',col:'#ff8800',text:'¡TE DIJE QUE ERA REAL! ¡CORRAN!'},
          ],
          reward:{coins:280,text:'🐻 +280 🪙 +1🎫 — "Corrida hasta la Casa"',tickets:1},
-         unlockChar:'margaret',bannedChars:['margaret']},
+         unlockChar:'margaret'},
        ]},
       {id:'arc7',name:'HOCKEY DE PALITOS',icon:'🏒',img:null,
        desc:'Un torneo clandestino de hockey de mesa esconde una vieja herida en el pasado de Benson. (S3E1 "Stick Hockey")',
@@ -7887,7 +8114,7 @@ const STORY_SAGAS={
            {speaker:'BENSON',col:'#cc4400',text:'Me retiré. Pero esto es personal. Hoy jugamos la revancha.'},
          ],
          reward:{coins:320,text:'🏒 +320 🪙 +1🎫 — "El Dragón de la Muerte"',tickets:1},
-         unlockChar:'benson',bannedChars:['benson']},
+         unlockChar:'benson'},
        ]},
       {id:'arc8',name:'DESTRUCTOR DE MUNDOS',icon:'👹',img:'https://static.wikia.nocookie.net/theregularshow/images/f/f9/Destroyer_of_the_worlds.png/revision/latest?cb=20160108021537',isBossArc:true,
        desc:'Jefe final del Presente. Un viejo videojuego arcade libera al demonio más poderoso que el Parque ha visto. (S1E2 "Just Set Up the Chairs")',
@@ -7916,14 +8143,14 @@ const STORY_SAGAS={
            {speaker:'MORDECAI',col:'#00d4ff',text:'¡Por el Parque! ¡Por las sillas que nunca terminamos de acomodar!'},
          ],
          reward:{coins:400,text:'🔥 +400 🪙 +2🎫 — "¡El Parque está Salvado!"',tickets:2},
-         unlockChar:'cj',bannedChars:['cj']},
+         unlockChar:'cj'},
        ]},
       {id:'arc9',name:'PUÑOS DE LA JUSTICIA',icon:'⚔️',img:null,isBossArc:true,
        desc:'Contenido extra/superjefe: el archienemigo personal de Skips regresa, como cada 157 años. (Temporada 3 "Fists of Justice")',
        chapters:[
         {id:'p6',num:1,name:'157 AÑOS DESPUÉS',
          bg:'chaos',enemyKey:'klorgbane',enemyCount:2,enemyLevel:10,
-         isBoss:true,requiredChar:'skips',
+         isBoss:true,
          dialogColor:'#8b0000',
          lines:[
            {speaker:'SKIPS',col:'#aaddff',text:'Han pasado 157 años. Klorgbane volvió, como cada vez.'},
@@ -7980,13 +8207,13 @@ const STORY_SAGAS={
            {speaker:'RIGBY',col:'#ff8800',text:'¡Por el título! ¡Y por poder presumirlo el resto del año!'},
          ],
          reward:{coins:260,text:'🏆 +260 🪙 +1🎫 — "Campeones Escolares"',tickets:1},
-         unlockChar:'don',bannedChars:['don']},
+         unlockChar:'don'},
        ]},
       {id:'skips',name:'SKIPS JOVEN',icon:'📜',img:'https://static.wikia.nocookie.net/regularshow/images/c/c4/Young_Skips.png/revision/latest/scale-to-width-down/200',
        desc:'Quién fue Skips mucho, mucho antes de convertirse en leyenda.',
        chapters:[
         {id:'pa4',num:1,name:'EL PRIMER JUEGO',
-         bg:'park',enemyKey:'doom',enemyCount:1,enemyLevel:3,requiredChar:'skips',
+         bg:'park',enemyKey:'doom',enemyCount:1,enemyLevel:3,
          dialogColor:'#cd7f32',
          lines:[
            {speaker:'SKIPS',col:'#aaddff',text:'Yo estaba allí cuando todo comenzó. El Grudgeball no siempre fue un juego limpio.'},
@@ -7995,7 +8222,7 @@ const STORY_SAGAS={
            {speaker:'SKIPS',col:'#aaddff',text:'Nunca pierdo. Aprende las reglas antes de retar a quien las inventó.'},
          ],
          reward:{coins:150,text:'📜 +150 🪙 — "El Origen del Juego"'},
-         unlockChar:'young_skips',bannedChars:['young_skips']},
+         unlockChar:'young_skips'},
         {id:'pa5',num:2,name:'LA CASA DE LOS MAELLARD',
          bg:'house',enemyKey:'bane',enemyCount:2,enemyLevel:4,
          dialogColor:'#ffcc44',
@@ -8007,9 +8234,9 @@ const STORY_SAGAS={
            {speaker:'SKIPS',col:'#aaddff',text:'(Vigilando desde lejos) Ese niño va a estar bien. Yo me encargo de que así sea.'},
          ],
          reward:{coins:190,text:'🏡 +190 🪙 — "El Honor de los Maellard"'},
-         unlockChar:'techmo',bannedChars:['techmo']},
+         unlockChar:'techmo'},
         {id:'pa6',num:3,name:'EL GUARDIÁN ETERNO',
-         bg:'chaos',enemyKey:'axe',enemyCount:3,enemyLevel:6,requiredChar:'skips',
+         bg:'chaos',enemyKey:'axe',enemyCount:3,enemyLevel:6,
          isBoss:true,
          dialogColor:'#aa6600',
          lines:[
@@ -8019,7 +8246,7 @@ const STORY_SAGAS={
            {speaker:'SKIPS',col:'#aaddff',text:'He superado cosas peores. Este parque es mi hogar. Y yo... soy eterno.'},
          ],
          reward:{coins:350,text:'⚙️ +350 🪙 +2🎫 — "El Juramento de Skips"',tickets:2},
-         unlockChar:'gc',bannedChars:['gc']},
+         unlockChar:'gc'},
        ]},
     ]
   },
@@ -8055,7 +8282,7 @@ const STORY_SAGAS={
            {speaker:'RIGBY (FUTURO)',col:'#ffaa00',text:'Al menos el Grudgeball no cambió. Vamos a recordarles cómo se juega.'},
          ],
          reward:{coins:260,text:'🧊 +260 🪙 — "El Despertar"'},
-         unlockChar:'future_rigby',bannedChars:['future_rigby']},
+         unlockChar:'future_rigby'},
         {id:'f3',num:3,name:'EL TORNEO DEL FUTURO',
          bg:'chaos',enemyKey:'vortex',enemyCount:3,enemyLevel:7,
          dialogColor:'#8800ff',
@@ -8066,7 +8293,7 @@ const STORY_SAGAS={
            {speaker:'MORDECAI (FUTURO)',col:'#00aaff',text:'Ganemos esto. Por Skips. Por todo lo que sacrificó por nosotros.'},
          ],
          reward:{coins:300,text:'🏆 +300 🪙 +1🎫 — "Semifinal del Milenio"',tickets:1},
-         unlockChar:'future_mordecai',bannedChars:['future_mordecai']},
+         unlockChar:'future_mordecai'},
         {id:'f4',num:4,name:'ALIADOS DEL FUTURO',
          bg:'gym',enemyKey:'bane',enemyCount:3,enemyLevel:8,
          dialogColor:'#ff8800',
@@ -8078,9 +8305,9 @@ const STORY_SAGAS={
            {speaker:'BANE',col:'#ff6600',text:'¡Los Bros de Músculo nunca mueren, solo evolucionan! ¡Prepárense!'},
          ],
          reward:{coins:340,text:'🤝 +340 🪙 +1🎫 — "El Guardián Nunca Se Fue"',tickets:1},
-         unlockChar:'future_skips',bannedChars:['future_skips']},
+         unlockChar:'future_skips'},
         {id:'f5',num:5,name:'EL ENFRENTAMIENTO FINAL',
-         bg:'space',enemyKey:'anti-pops',enemyCount:3,enemyLevel:10,requiredChar:'future_skips',
+         bg:'space',enemyKey:'anti-pops',enemyCount:3,enemyLevel:10,
          isBoss:true,
          isFinalBoss:true,
          dialogColor:'#440044',
@@ -8093,7 +8320,7 @@ const STORY_SAGAS={
            {speaker:'MORDECAI (FUTURO)',col:'#00aaff',text:'Por Skips. Por mil años de sacrificio. Por el Parque. ¡VAMOS!'},
          ],
          reward:{coins:550,text:'✨ +550 🪙 +3🎫 — "Mil Años Después... Ganamos"',tickets:3},
-         unlockChar:'gc',bannedChars:['gc']},
+         unlockChar:'gc'},
        ]},
     ]
   }
@@ -8102,11 +8329,25 @@ const STORY_SAGAS={
 // ═══════════════════════════════════════════════════════════
 // SAGAS DE EVENTOS — temporadas especiales con recompensas únicas
 // ═══════════════════════════════════════════════════════════
+// ── Activación de eventos por temporada ─────────────────────
+// Los eventos NO están siempre activos: cada uno tiene una ventana de fechas real (como pasaría
+// en un juego con eventos de temporada de verdad). Fuera de esa ventana, el evento aparece
+// bloqueado en la lista aunque el jugador ya haya avanzado capítulos en él previamente.
+// Para probar cualquier evento sin importar la fecha, activar desde la consola: sv._debugForceEvents=true
+function isEventActive(sagaId){
+  if(sv._debugForceEvents)return true;
+  const saga=EVENT_SAGAS[sagaId];if(!saga||!saga.dateRange)return true; // sin rango definido = siempre activo
+  const now=new Date();const m=now.getMonth()+1,d=now.getDate();
+  const{startMonth,startDay,endMonth,endDay}=saga.dateRange;
+  const cur=m*100+d,start=startMonth*100+startDay,end=endMonth*100+endDay;
+  if(start<=end)return cur>=start&&cur<=end;
+  return cur>=start||cur<=end; // rango que cruza fin de año (ej. diciembre→enero)
+}
 const EVENT_SAGAS={
   // ── HALLOWEEN ──────────────────────────────────────────
   halloween:{
     id:'halloween',label:'CUENTOS DE TERROR DEL PARQUE',color:'#ff8800',bgColor:'#0a0005',
-    icon:'🎃',active:true,
+    icon:'🎃',dateRange:{startMonth:10,startDay:1,endMonth:10,endDay:31},activeLabel:'octubre',
     intro:'Cada Halloween la pandilla del Parque cuenta historias de terror. Algunas son inventadas. Otras... no tanto.',
     arcs:[
       {id:'ev_hal_arc1',name:'TERROR TALES I',icon:'🏚️',img:null,
@@ -8123,7 +8364,7 @@ const EVENT_SAGAS={
          ],
          reward:{coins:130,text:'🎃 +130 🪙 — "Percy el Muñeco"'},unlockChar:null},
         {id:'ev_h1b',num:2,name:'EN LA CASA (DEL MAGO)',
-         bg:'night',enemyKey:'klorgbane',enemyCount:1,enemyLevel:5,isBoss:true,
+         bg:'night',enemyKey:'mago vengativo',enemyCount:1,enemyLevel:5,isBoss:true,
          dialogColor:'#8844aa',
          lines:[
            {speaker:'RIGBY',col:'#ff8800',text:'Era Halloween. Le tiré un huevo a esa casa vieja sin saber que era de un MAGO VENGATIVO.'},
@@ -8151,10 +8392,12 @@ const EVENT_SAGAS={
          bg:'night',enemyKey:'destructor de mundos',enemyCount:1,enemyLevel:6,isBoss:true,
          dialogColor:'#ff4400',
          lines:[
+           {speaker:'MARGARET',col:'#ff5533',text:'(Por altavoz) ¡Esperen, esperen, les cuento la mía! Se llama "Party Bus" y es SUPER graciosa. Se las juro.'},
            {speaker:'MORDECAI',col:'#00d4ff',text:'Subimos a un bus de camino a una fiesta de Halloween. Los pasajeros iban envejeciendo cuanto más avanzaba el bus.'},
            {speaker:'RIGBY',col:'#ff8800',text:'Nos volvimos ancianos. ANCIANOS, MORDECAI.'},
            {speaker:'MORDECAI',col:'#00d4ff',text:'Tuvimos que saltar antes de convertirnos en polvo.'},
            {speaker:'RIGBY',col:'#ff8800',text:'La próxima vez voy en bici.'},
+           {speaker:'MARGARET',col:'#ff5533',text:'(Por altavoz) ¿Ven? Graciosísima. ...¿Por qué nadie se está riendo?'},
          ],
          reward:{coins:280,text:'🚌 +280 🪙 — "Party Bus"'},unlockChar:null},
        ]},
@@ -8188,14 +8431,14 @@ const EVENT_SAGAS={
   // ── NAVIDAD ────────────────────────────────────────────
   navidad:{
     id:'navidad',label:'NAVIDAD EN EL PARQUE',color:'#ff4444',bgColor:'#0a0010',
-    icon:'🎄',active:true,
+    icon:'🎄',dateRange:{startMonth:12,startDay:1,endMonth:1,endDay:6},activeLabel:'diciembre',
     intro:'S4E13 — Santa es baleado, Quillgin roba la caja de la maldad y Mordecai y Rigby tienen que salvar la Navidad.',
     arcs:[
       {id:'ev_nav_arc1',name:'LA CAJA MALDITA',icon:'🎁',img:null,
        desc:'Una caja misteriosa llega al Parque. Quien la abre saca lo peor de sí mismo.',
        chapters:[
         {id:'ev_n1a',num:1,name:'SANTA CAE DEL CIELO',
-         bg:'park',enemyKey:'gene',enemyCount:1,enemyLevel:4,
+         bg:'park',enemyKey:'quillgin',enemyCount:1,enemyLevel:4,
          dialogColor:'#ff4444',
          lines:[
            {speaker:'MORDECAI',col:'#00d4ff',text:'Un tipo en traje de Santa acaba de caer a través del techo del garaje de Skips.'},
@@ -8205,7 +8448,7 @@ const EVENT_SAGAS={
          ],
          reward:{coins:180,text:'🎄 +180 🪙 — "Santa en el Parque"'},unlockChar:null},
         {id:'ev_n1b',num:2,name:'QUILLGIN Y LA CAJA',
-         bg:'night',enemyKey:'destructor de mundos',enemyCount:2,enemyLevel:6,isBoss:true,
+         bg:'night',enemyKey:'quillgin',enemyCount:2,enemyLevel:6,isBoss:true,
          dialogColor:'#00ccff',
          lines:[
            {speaker:'BENSON',col:'#cc4400',text:'Quillgin era el ayudante de Santa. Robó la caja que saca la maldad de quien la mira.'},
@@ -8251,16 +8494,45 @@ const EVENT_SAGAS={
 // visitar un almacén de Cintas de Memoria para repararla — revisitando aventuras que
 // nunca llegaron a emitirse dentro de la línea temporal original.
 STORY_SAGAS.lostTapes={
-  id:'lostTapes',label:'THE LOST TAPES',color:'#ffee00',bgColor:'#0a0a00',
+  id:'lostTapes',label:'THE LOST TAPES',color:'#aaeeff',bgColor:'#00121a',
   requiredPresentChapters:0,
   intro:'2026 — El revival real de Cartoon Network. Pops, ya en el Más Allá tras su sacrificio, daña sin querer su Cinta de Memoria del Parque. Para repararla, debe recorrer un almacén de recuerdos perdidos: aventuras que nunca se emitieron.',
   arcs:[
+    {id:'ev_lt_arc0',name:'PRÓLOGO',icon:'👻',img:null,
+     desc:'El Más Allá de Pops, y la Cinta de Memoria que lo conecta con el Parque que dejó atrás.',
+     chapters:[
+      {id:'ev_lt0a',num:1,name:'LA CINTA DAÑADA',
+       bg:'space',enemyKey:'gloom',enemyCount:1,enemyLevel:1,
+       dialogColor:'#aaeeff',
+       lines:[
+         {speaker:'POPS',col:'#ffaacc',text:'(En el Más Allá) Cada día, a la misma hora, veo mi Cinta de Memoria del Parque. Es lo único que me queda de ustedes, queridos amigos.'},
+         {speaker:'POPS',col:'#ffaacc',text:'Hoy quise adelantarla solo un poquito, para volver a ver el luau de Skips...'},
+         {speaker:'POPS',col:'#ffaacc',text:'¡Oh, cielos! ¡La imagen se llena de estática! ¡La he dañado!'},
+         {speaker:'ESTÁTICA',col:'#889999',text:'Fzzzzzt... fzzzzt...'},
+         {speaker:'POPS',col:'#ffaacc',text:'Debo ir al Almacén de Cintas de Memoria a repararla. Solo así podré ver estos recuerdos de nuevo... y quizás, revivirlos una vez más.'},
+       ],
+       reward:{coins:100,text:'📼 +100 🪙 — "El Primer Recuerdo"'},unlockChar:null},
+      {id:'ev_lt0b',num:2,name:'EL ALMACÉN DE RECUERDOS',
+       bg:'chaos',enemyKey:'jampft',enemyCount:1,enemyLevel:2,isBoss:true,
+       dialogColor:'#559999',
+       lines:[
+         {speaker:'POPS',col:'#ffaacc',text:'¡Vaya! Debe ser el Almacén de Cintas de Memoria. ¡Cuántos recuerdos guardados aquí!'},
+         {speaker:'JAMPFT',col:'#559999',text:'¡Bienvenido a JampftCo, amigo! "Junte Todos los recuerdos y Preserve las Cintas Falladas". ¿Su cinta está dañada? Nosotros la digitalizamos y la dejamos mejor que nueva.'},
+         {speaker:'POPS',col:'#ffaacc',text:'Oh, qué amable de su parte. Pero... prefiero mi cinta tal como es, con sus rayones y todo. Es MI recuerdo.'},
+         {speaker:'JAMPFT',col:'#559999',text:'Me temo que eso no es negociable, amigo. Toda cinta que entra a JampftCo... se queda en JampftCo.'},
+         {speaker:'POPS',col:'#ffaacc',text:'¿Q-qué quiere decir con eso?'},
+         {speaker:'JAMPFT',col:'#559999',text:'¡Que sus preciados recuerdos ahora son NUESTROS! Entréguela por las buenas... o se la quitamos por las malas.'},
+         {speaker:'BARRY SLICEMAN',col:'#dda944',text:'¡Oiga, deje en paz al viejito! Yo me encargo de distraerlos, Pops. ¡Corra con sus cintas!'},
+         {speaker:'POPS',col:'#ffaacc',text:'¡Gracias, extraño amigo con un disco todavía atascado en el cuello!'},
+       ],
+       reward:{coins:160,text:'📼 +160 🪙 +1🎫 — "JampftCo Expuesto"',tickets:1},unlockChar:null},
+     ]},
     {id:'ev_lt_arc1',name:'CINTA #1: EL LUAU DE SKIPS',icon:'📼',img:null,
      desc:'A Mordecai y Rigby les prohíben usar nada con ruedas tras destrozar el carrito, así que construyen un aerodeslizador para no perderse las hamburguesas de piña de Skips. (Ep. "Skips\' Luau")',
      chapters:[
       {id:'ev_lt1a',num:1,name:'PROHIBIDO SOBRE RUEDAS',
        bg:'park',enemyKey:'muscleman',enemyFromChars:true,enemyCount:1,enemyLevel:3,
-       dialogColor:'#ffee00',
+       dialogColor:'#aaeeff',
        lines:[
          {speaker:'BENSON',col:'#cc4400',text:'¡Destrozaron el carrito otra vez! Se acabó: nada con ruedas hasta nuevo aviso.'},
          {speaker:'RIGBY',col:'#ff8800',text:'¿Y cómo llegamos al luau de Skips? ¡Va a sacar sus hamburguesas de piña!'},
@@ -8277,14 +8549,14 @@ STORY_SAGAS.lostTapes={
          {speaker:'RIGBY',col:'#ff8800',text:'¡Solo somos nosotros en una podadora voladora! ¡No disparen!'},
          {speaker:'PILOTO DE COMBATE',col:'#8899aa',text:'¡Rechazaron a Hall & Oates! ¡Fuego a discreción!'},
        ],
-       reward:{coins:230,text:'🍔 +230 🪙 +1🎫 — "Worth It"',tickets:1},unlockChar:'hifive_ghost',bannedChars:['hifive_ghost']},
+       reward:{coins:230,text:'🍔 +230 🪙 +1🎫 — "Worth It"',tickets:1},unlockChar:'hifive_ghost'},
      ]},
     {id:'ev_lt_arc2',name:'CINTA #2: BLADE GAMES',icon:'🛼',img:null,
      desc:'Benson encuentra las cintas motivacionales de Pops y convierte el trabajo del Parque en un juego... con una pandilla de patinadores armados con cuchillas incluida. (Ep. "Blade Games")',
      chapters:[
       {id:'ev_lt2a',num:1,name:'GAMIFICANDO EL TRABAJO',
        bg:'park',enemyKey:'muscleman',enemyFromChars:true,enemyCount:1,enemyLevel:4,
-       dialogColor:'#ffee00',
+       dialogColor:'#aaeeff',
        lines:[
          {speaker:'BENSON',col:'#cc4400',text:'Encontré unas cintas de instrucción gerencial de Pops. Dicen que si "gamifico" el trabajo, ustedes van a rendir más.'},
          {speaker:'RIGBY',col:'#ff8800',text:'¿Gamificar? ¿Cómo en un videojuego? Me apunto.'},
@@ -8301,7 +8573,7 @@ STORY_SAGAS.lostTapes={
          {speaker:'BENSON',col:'#cc4400',text:'¡Esto no estaba en el tutorial! ¡Corran, o mejor, GANEN!'},
          {speaker:'MORDECAI',col:'#00d4ff',text:'Guh... GRAN TRABAJO, equipo. ¡Ahora derrótenlos!'},
        ],
-       reward:{coins:380,text:'🛼 +380 🪙 +2🎫 — "Gran Trabajo"',tickets:2},unlockChar:'thomas',bannedChars:['thomas']},
+       reward:{coins:380,text:'🛼 +380 🪙 +2🎫 — "Gran Trabajo"',tickets:2},unlockChar:'thomas'},
      ]},
   ]
 };
@@ -8339,7 +8611,7 @@ function buildStoryArcScreen(){
   const ltProg=$$('arcLostTapesProgress');
   if(ltProg){const done=storySagaDoneCount('lostTapes'),total=sagaAllChapters('lostTapes').length;
     const bar='█'.repeat(done)+'░'.repeat(total-done);
-    ltProg.innerHTML=`PROGRESO: ${bar} ${done}/${total}`;ltProg.style.color=done===total?'#ffee00':'#666600';}
+    ltProg.innerHTML=`PROGRESO: ${bar} ${done}/${total}`;ltProg.style.color=done===total?'#aaeeff':'#335566';}
   const fp=$$('arcFutureProgress');const li=$$('arcFutureLockIcon');
   const locked=futureLocked();
   if(fp){const done=storySagaDoneCount('future'),total=sagaAllChapters('future').length;
@@ -8369,22 +8641,27 @@ function buildEventSagaScreen(){
   }
   const cont=$$('storyEventsList');if(!cont)return;cont.innerHTML='';
   Object.values(EVENT_SAGAS).forEach(saga=>{
+    const active=isEventActive(saga.id);
     const card=document.createElement('div');
-    card.style.cssText=`border:2px solid ${saga.color};border-radius:14px;overflow:hidden;background:linear-gradient(145deg,${saga.bgColor},#04040f);cursor:pointer;transition:all .16s;margin-bottom:4px;`;
-    card.onmouseenter=()=>{card.style.boxShadow='0 0 28px '+saga.color+'66';card.style.transform='translateY(-2px)';};
-    card.onmouseleave=()=>{card.style.boxShadow='';card.style.transform='';};
-    card.onclick=()=>{buildStoryArcListScreenEvent(saga.id);show('sStoryArcs');};
+    card.style.cssText=`border:2px solid ${active?saga.color:'#333'};border-radius:14px;overflow:hidden;background:linear-gradient(145deg,${active?saga.bgColor:'#0a0a0a'},#04040f);cursor:${active?'pointer':'not-allowed'};transition:all .16s;margin-bottom:4px;opacity:${active?1:.5};`;
+    if(active){
+      card.onmouseenter=()=>{card.style.boxShadow='0 0 28px '+saga.color+'66';card.style.transform='translateY(-2px)';};
+      card.onmouseleave=()=>{card.style.boxShadow='';card.style.transform='';};
+      card.onclick=()=>{buildStoryArcListScreenEvent(saga.id);show('sStoryArcs');};
+    }else{
+      card.onclick=()=>toast('🔒 Este evento vuelve en '+(saga.activeLabel||'su temporada'),'#888');
+    }
     let done=0,total=0;
     saga.arcs.forEach(a=>a.chapters.forEach(c=>{total++;if(storyChapDone(saga.id,c.id))done++;}));
     const pct=total?Math.round(done/total*100):0;
     card.innerHTML=`<div style="display:flex;align-items:stretch;">
-      <div style="width:70px;flex-shrink:0;background:${saga.color}22;display:flex;align-items:center;justify-content:center;font-size:36px;border-right:2px solid ${saga.color}44;">${saga.icon}</div>
+      <div style="width:70px;flex-shrink:0;background:${active?saga.color+'22':'#1a1a1a'};display:flex;align-items:center;justify-content:center;font-size:36px;border-right:2px solid ${active?saga.color+'44':'#333'};">${active?saga.icon:'🔒'}</div>
       <div style="flex:1;padding:12px 14px;">
-        <div style="font-size:9px;color:${saga.color};letter-spacing:1px;margin-bottom:4px;">${saga.label}</div>
-        <div style="font-size:6px;color:#666;line-height:1.8;margin-bottom:6px;">${saga.intro.slice(0,80)}...</div>
-        <div style="font-size:5px;color:${done===total&&total>0?'#00ff88':saga.color+'88'};">${done}/${total} capítulos${done===total&&total>0?' ✓ COMPLETADO':''}</div>
+        <div style="font-size:9px;color:${active?saga.color:'#555'};letter-spacing:1px;margin-bottom:4px;">${saga.label}</div>
+        <div style="font-size:6px;color:#666;line-height:1.8;margin-bottom:6px;">${active?saga.intro.slice(0,80)+'...':'Fuera de temporada. Vuelve en '+(saga.activeLabel||'su fecha')+'.'}</div>
+        <div style="font-size:5px;color:${done===total&&total>0?'#00ff88':saga.color+'88'};">${active?done+'/'+total+' capítulos'+(done===total&&total>0?' ✓ COMPLETADO':''):'🔒 BLOQUEADO'}</div>
         <div style="height:4px;background:#111;border-radius:2px;margin-top:4px;overflow:hidden;">
-          <div style="height:100%;width:${pct}%;background:${saga.color};border-radius:2px;transition:width .3s;"></div>
+          <div style="height:100%;width:${active?pct:0}%;background:${saga.color};border-radius:2px;transition:width .3s;"></div>
         </div>
       </div>
     </div>`;
@@ -8394,6 +8671,7 @@ function buildEventSagaScreen(){
 
 function buildStoryArcListScreenEvent(sagaId){
   // Reutiliza buildStoryArcListScreen pero con EVENT_SAGAS
+  if(!isEventActive(sagaId)){toast('🔒 Este evento no está disponible ahora','#888');show('sStoryEvents');buildEventSagaScreen();return;}
   _currentStorySagaId=sagaId;
   const saga=EVENT_SAGAS[sagaId];if(!saga)return;
   const hdr=$$('storyArcsTitle');if(hdr){hdr.textContent=saga.label;hdr.style.color=saga.color;hdr.style.textShadow='0 0 14px '+saga.color;}
@@ -8499,24 +8777,6 @@ function _startStoryDialog(sagaId,chap,arc,saga){
   show('sStoryDialog');
 }
 
-// ── Condiciones de personaje por capítulo (requiredChar / bannedChars) ─────
-// Algunos capítulos exigen usar sí o sí a un personaje específico (ej. el origen de Skips
-// debe incluir a Skips), y otros bloquean a un personaje puntual (ej. no puedes usar ya al
-// jefe que estás a punto de desbloquear, ni siquiera si lo rejuegas después de haberlo ganado).
-function _applyStoryCharConditions(chap){
-  sv._storyRequiredChar=chap.requiredChar||null;
-  sv._storyBannedChars=chap.bannedChars||[];
-  // Auto-incluir el personaje requerido (si ya está desbloqueado) para que el jugador no tenga que buscarlo
-  if(sv._storyRequiredChar&&sv.unlockedChars.includes(sv._storyRequiredChar)&&!selectedChars.has(sv._storyRequiredChar)){
-    if(selectedChars.size>=3){const removable=[...selectedChars].find(x=>x!==leaderKey);if(removable)selectedChars.delete(removable);}
-    selectedChars.add(sv._storyRequiredChar);
-  }
-  // Sacar del equipo cualquier personaje bloqueado para este capítulo en particular
-  if(sv._storyBannedChars.length){
-    [...selectedChars].forEach(k=>{if(sv._storyBannedChars.includes(k)){selectedChars.delete(k);if(leaderKey===k)leaderKey=[...selectedChars][0]||'';}});
-  }
-  if(sv._storyRequiredChar&&!leaderKey)leaderKey=sv._storyRequiredChar;
-}
 function launchStoryBattleEvent(sagaId,arcObjId,chapId){
   const saga=EVENT_SAGAS[sagaId];if(!saga)return;
   for(const arc of saga.arcs){
@@ -8525,7 +8785,6 @@ function launchStoryBattleEvent(sagaId,arcObjId,chapId){
       sv.gameMode='story';sv._storyArcId=sagaId;sv._storyArcObjId=arcObjId;sv._storyChapId=chapId;
       sv._storyEnemyKey=chap.enemyKey;sv._storyEnemyCount=chap.enemyCount||3;sv._storyBgKey=chap.bg;
       sv._storyEnemyFromChars=!!chap.enemyFromChars;sv._storyEnemyLevel=chap.enemyLevel||1;
-      _applyStoryCharConditions(chap);
       show('sChar');buildCharSelect();
       return;
     }
@@ -8709,7 +8968,6 @@ function launchStoryBattle(sagaId,arcObjId,chapId){
   const found=findStoryChapter(sagaId,chapId);if(!found)return;
   const chap=found.chap;
   sv.gameMode='story';sv._storyArcId=sagaId;sv._storyArcObjId=arcObjId;sv._storyChapId=chapId;
-  _applyStoryCharConditions(chap);
   show('sChar');buildCharSelect();
   // Override startBattle to use chapter-specific enemies
   sv._storyEnemyKey=chap.enemyKey;sv._storyEnemyCount=chap.enemyCount||3;sv._storyBgKey=chap.bg;
@@ -8866,6 +9124,7 @@ function drawBall(){
   else if(ball.type==='poisonball'){gcol='#00cc44';tcol='#00ee44';tinted=true;}
   else if(ball.type==='blastball'){gcol='#ff6600';tcol='#ff8800';tinted=true;}
   else if(ball.type==='speedball'){gcol='#00aaff';tcol='#00ffff';tinted=true;}
+  else if(ball.type==='fistsofjustice'){gcol='#ffcc00';tcol='#fff2aa';tinted=true;}
   else if(ball.charge>=3){gcol='#ffffff';tcol='#ffffff';}
   else if(ball.charge>=2){gcol='#ffee00';tcol='#ffee00';}
   else if(ball.charge>=1){gcol='#ff9900';tcol='#ff9900';}
