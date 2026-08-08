@@ -187,9 +187,9 @@ function _bapRarityShape(rarity){
   if(rarity==='common')    return `<span style="${base}border-radius:50%;"></span>`;
   if(rarity==='uncommon')  return `<span style="${base}border-radius:2px;"></span>`;
   if(rarity==='rare')      return `<span style="${base}border-radius:1px;transform:rotate(45deg);"></span>`;
-  if(rarity==='ultra')     return `<span style="${base}clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);"></span>`; // estrella
+  if(rarity==='ultra')     return `<span style="${base}clip-path:polygon(50% 0%,100% 35%,80% 100%,20% 100%,0% 35%);"></span>`; // diamante
   if(rarity==='epic')      return `<span style="${base}clip-path:polygon(25% 0%,75% 0%,100% 50%,75% 100%,25% 100%,0% 50%);"></span>`; // hexágono
-  return `<span style="${base}clip-path:polygon(50% 0%,100% 35%,80% 100%,20% 100%,0% 35%);"></span>`; // legendario: diamante
+  return `<span style="${base}clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);"></span>`; // legendario: estrella
 }
 function _bapFormatDate(ts){
   if(!ts||!ts.toDate) return '';
@@ -198,24 +198,21 @@ function _bapFormatDate(ts){
   return d.getDate()+' '+M[d.getMonth()];
 }
 
-let _bapTotalUsersCache = null;
+// Sin caché a propósito: se pide fresco cada vez (ver nota en bap_id.html).
 async function _bapGetTotalUsers(){
-  if (_bapTotalUsersCache !== null) return _bapTotalUsersCache;
   try {
     const snap = await getCountFromServer(collection(_bapFs, 'bap_users'));
-    _bapTotalUsersCache = Math.max(1, snap.data().count);
-    return _bapTotalUsersCache;
+    return Math.max(1, snap.data().count);
   } catch(e) { console.warn('[BAP Achievements] count() falló, se usa conteo manual:', e.message); }
   // Fallback: contar documentos reales en vez de asumir 1 (evita que el % se
   // infle a 100% cuando count() no está disponible/permitido).
   try {
     const snap = await getDocs(collection(_bapFs, 'bap_users'));
-    _bapTotalUsersCache = Math.max(1, snap.size);
+    return Math.max(1, snap.size);
   } catch(e2) {
     console.warn('[BAP Achievements] conteo manual también falló:', e2.message);
-    _bapTotalUsersCache = 1;
+    return 1;
   }
-  return _bapTotalUsersCache;
 }
 
 function _bapAchRow(a, rarity, pct, isUnlocked, dateStr){
