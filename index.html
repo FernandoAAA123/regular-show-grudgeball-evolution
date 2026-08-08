@@ -140,34 +140,34 @@ window._bapUnlockAchievement = async function(achId) {
 // (debe coincidir con los ids usados en bap_id.html → GAME_ACHIEVEMENTS.grudgeball,
 //  y con el arreglo global ACHIEVEMENTS del script clásico, con prefijo 'gb_')
 const GB_ACHIEVEMENTS = [
-  { id:'gb_first_win',       name:'PRIMERA VICTORIA',              desc:'Gana tu primera partida',                          icon:'🎉' },
-  { id:'gb_win5',            name:'EN RACHA',                      desc:'Gana 5 partidas',                                  icon:'⭐' },
-  { id:'gb_win25',           name:'CAMPEÓN',                       desc:'Gana 25 partidas',                                 icon:'🏆' },
-  { id:'gb_win50',           name:'LEYENDA DEL PARQUE',            desc:'Gana 50 partidas',                                 icon:'👑' },
-  { id:'gb_games50',         name:'JUGADOR EMPEDERNIDO',           desc:'Juega 50 partidas (ganes o pierdas)',              icon:'🎮' },
-  { id:'gb_combo5',          name:'COMBO MASTER',                  desc:'Consigue un combo x5',                             icon:'🔥' },
-  { id:'gb_combo10',         name:'IMPARABLE',                     desc:'Consigue un combo x10',                            icon:'💥' },
-  { id:'gb_all_chars',       name:'PLANTEL COMPLETO',              desc:'Desbloquea todos los personajes',                  icon:'👥' },
-  { id:'gb_rich',            name:'MILLONARIO',                    desc:'Acumula 500 monedas',                              icon:'💰' },
-  { id:'gb_ticket_hoarder',  name:'ACAPARADOR DE BOLETOS',         desc:'Acumula 20 boletos a la vez',                      icon:'🎟️' },
-  { id:'gb_collector',       name:'COLECCIONISTA DE BALONES',      desc:'Desbloquea 5 balones distintos',                   icon:'🎨' },
-  { id:'gb_chest_opener',    name:'CAZADOR DE COFRES',             desc:'Abre 10 cofres',                                   icon:'📦' },
-  { id:'gb_chest_opener25',  name:'MAESTRO DE COFRES',             desc:'Abre 25 cofres',                                   icon:'🗝️' },
-  { id:'gb_tournament',      name:'CAMPEÓN DEL TORNEO',            desc:'Gana un torneo',                                   icon:'🥇' },
-  { id:'gb_infinite10',      name:'RESISTENCIA',                   desc:'Llega al piso 10 en modo Infinito',                icon:'♾️' },
-  { id:'gb_infinite25',      name:'INAGOTABLE',                    desc:'Llega al piso 25 en modo Infinito',                icon:'🌌' },
-  { id:'gb_story',           name:'NARRADOR',                      desc:'Completa el modo historia',                        icon:'📖' },
-  { id:'gb_saga_present',    name:'DEFENSOR DEL PRESENTE',         desc:'Completa toda la saga Presente',                   icon:'🌳' },
-  { id:'gb_saga_past',       name:'GUARDIÁN DEL PASADO',           desc:'Completa toda la saga Pasado',                     icon:'🕰️' },
-  { id:'gb_saga_future',     name:'HÉROE DEL FUTURO',              desc:'Completa toda la saga Futuro',                     icon:'🚀' },
-  { id:'gb_saga_lostTapes',  name:'ARCHIVISTA',                    desc:'Completa toda la saga The Lost Tapes',             icon:'📼' },
-  { id:'gb_beat_klorgbane',  name:'157 AÑOS DESPUÉS',              desc:'Derrota a Klorgbane, el archienemigo de Skips',    icon:'⚔️' },
-  { id:'gb_beat_destructor', name:'SALVADOR DEL PARQUE',           desc:'Derrota al Destructor de Mundos',                  icon:'🔥' },
-  { id:'gb_beat_antipops',   name:'MIL AÑOS DESPUÉS... GANAMOS',   desc:'Derrota a Anti-Pops en el Futuro',                 icon:'✨' },
-  { id:'gb_unlock_doug',     name:'IDENTIDAD PROPIA',              desc:'Desbloquea a Doug Shablowski',                     icon:'🎭' },
-  { id:'gb_unlock_gc',       name:'EL JURAMENTO DE SKIPS',         desc:'Desbloquea a G.C., el guardián eterno',            icon:'🛡️' },
-  { id:'gb_event_halloween', name:'CUENTOS DE TERROR',             desc:'Completa la saga de Halloween',                    icon:'🎃' },
-  { id:'gb_event_navidad',   name:'SALVASTE LA NAVIDAD',           desc:'Completa la saga de Navidad',                      icon:'🎄' },
+  { id:'gbe_first_win',       name:'PRIMERA VICTORIA',              desc:'Gana tu primera partida',                          icon:'🎉' },
+  { id:'gbe_win5',            name:'EN RACHA',                      desc:'Gana 5 partidas',                                  icon:'⭐' },
+  { id:'gbe_win25',           name:'CAMPEÓN',                       desc:'Gana 25 partidas',                                 icon:'🏆' },
+  { id:'gbe_win50',           name:'LEYENDA DEL PARQUE',            desc:'Gana 50 partidas',                                 icon:'👑' },
+  { id:'gbe_games50',         name:'JUGADOR EMPEDERNIDO',           desc:'Juega 50 partidas (ganes o pierdas)',              icon:'🎮' },
+  { id:'gbe_combo5',          name:'COMBO MASTER',                  desc:'Consigue un combo x5',                             icon:'🔥' },
+  { id:'gbe_combo10',         name:'IMPARABLE',                     desc:'Consigue un combo x10',                            icon:'💥' },
+  { id:'gbe_all_chars',       name:'PLANTEL COMPLETO',              desc:'Desbloquea todos los personajes',                  icon:'👥' },
+  { id:'gbe_rich',            name:'MILLONARIO',                    desc:'Acumula 500 monedas',                              icon:'💰' },
+  { id:'gbe_ticket_hoarder',  name:'ACAPARADOR DE BOLETOS',         desc:'Acumula 20 boletos a la vez',                      icon:'🎟️' },
+  { id:'gbe_collector',       name:'COLECCIONISTA DE BALONES',      desc:'Desbloquea 5 balones distintos',                   icon:'🎨' },
+  { id:'gbe_chest_opener',    name:'CAZADOR DE COFRES',             desc:'Abre 10 cofres',                                   icon:'📦' },
+  { id:'gbe_chest_opener25',  name:'MAESTRO DE COFRES',             desc:'Abre 25 cofres',                                   icon:'🗝️' },
+  { id:'gbe_tournament',      name:'CAMPEÓN DEL TORNEO',            desc:'Gana un torneo',                                   icon:'🥇' },
+  { id:'gbe_infinite10',      name:'RESISTENCIA',                   desc:'Llega al piso 10 en modo Infinito',                icon:'♾️' },
+  { id:'gbe_infinite25',      name:'INAGOTABLE',                    desc:'Llega al piso 25 en modo Infinito',                icon:'🌌' },
+  { id:'gbe_story',           name:'NARRADOR',                      desc:'Completa el modo historia',                        icon:'📖' },
+  { id:'gbe_saga_present',    name:'DEFENSOR DEL PRESENTE',         desc:'Completa toda la saga Presente',                   icon:'🌳' },
+  { id:'gbe_saga_past',       name:'GUARDIÁN DEL PASADO',           desc:'Completa toda la saga Pasado',                     icon:'🕰️' },
+  { id:'gbe_saga_future',     name:'HÉROE DEL FUTURO',              desc:'Completa toda la saga Futuro',                     icon:'🚀' },
+  { id:'gbe_saga_lostTapes',  name:'ARCHIVISTA',                    desc:'Completa toda la saga The Lost Tapes',             icon:'📼' },
+  { id:'gbe_beat_klorgbane',  name:'157 AÑOS DESPUÉS',              desc:'Derrota a Klorgbane, el archienemigo de Skips',    icon:'⚔️' },
+  { id:'gbe_beat_destructor', name:'SALVADOR DEL PARQUE',           desc:'Derrota al Destructor de Mundos',                  icon:'🔥' },
+  { id:'gbe_beat_antipops',   name:'MIL AÑOS DESPUÉS... GANAMOS',   desc:'Derrota a Anti-Pops en el Futuro',                 icon:'✨' },
+  { id:'gbe_unlock_doug',     name:'IDENTIDAD PROPIA',              desc:'Desbloquea a Doug Shablowski',                     icon:'🎭' },
+  { id:'gbe_unlock_gc',       name:'EL JURAMENTO DE SKIPS',         desc:'Desbloquea a G.C., el guardián eterno',            icon:'🛡️' },
+  { id:'gbe_event_halloween', name:'CUENTOS DE TERROR',             desc:'Completa la saga de Halloween',                    icon:'🎃' },
+  { id:'gbe_event_navidad',   name:'SALVASTE LA NAVIDAD',           desc:'Completa la saga de Navidad',                      icon:'🎄' },
 ];
 // Rareza (remake propio, no el de Google Play Juegos): umbrales fijos.
 function _bapRarityFromPct(pct){
@@ -3091,7 +3091,7 @@ const ACHIEVEMENTS=[
 function gbSyncBapAchievements(){
   if(!window._bapUnlockAchievement)return;
   ACHIEVEMENTS.forEach(a=>{
-    try{ if(a.check())window._bapUnlockAchievement('gb_'+a.id); }catch(e){}
+    try{ if(a.check())window._bapUnlockAchievement('gbe_'+a.id); }catch(e){}
   });
 }
 
