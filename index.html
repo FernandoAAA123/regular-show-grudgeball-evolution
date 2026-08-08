@@ -51,7 +51,7 @@ import { getAuth, onAuthStateChanged, signOut,
          createUserWithEmailAndPassword, signInWithEmailAndPassword,
          setPersistence, browserLocalPersistence }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, doc, setDoc, getDoc, serverTimestamp, runTransaction, increment, collection, getDocs, getCountFromServer }
+import { getFirestore, doc, setDoc, getDoc, serverTimestamp, runTransaction, increment, collection, getDocs, getCountFromServer, query as fsQuery, where }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { getDatabase, ref, set, get, push, remove, update, onValue, off, child, onDisconnect, serverTimestamp as rtdbTimestamp, query, orderByChild, limitToLast }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
@@ -199,20 +199,34 @@ function _bapFormatDate(ts){
 }
 
 // Sin caché a propósito: se pide fresco cada vez (ver nota en bap_id.html).
+// Ahora solo cuenta a los usuarios que se conectaron a ESTE juego
+// (game_links.grudgeball == true), no a todos los usuarios de BAP.
 async function _bapGetTotalUsers(){
   try {
-    const snap = await getCountFromServer(collection(_bapFs, 'bap_users'));
+    const q = fsQuery(collection(_bapFs, 'bap_users'), where('game_links.grudgeball', '==', true));
+    const snap = await getCountFromServer(q);
     return Math.max(1, snap.data().count);
   } catch(e) { console.warn('[BAP Achievements] count() falló, se usa conteo manual:', e.message); }
   // Fallback: contar documentos reales en vez de asumir 1 (evita que el % se
   // infle a 100% cuando count() no está disponible/permitido).
   try {
-    const snap = await getDocs(collection(_bapFs, 'bap_users'));
+    const q2 = fsQuery(collection(_bapFs, 'bap_users'), where('game_links.grudgeball', '==', true));
+    const snap = await getDocs(q2);
     return Math.max(1, snap.size);
   } catch(e2) {
     console.warn('[BAP Achievements] conteo manual también falló:', e2.message);
     return 1;
   }
+}
+
+// Marca (una vez, idempotente) que este uid se conectó a Grudgeball desde BAP
+// ID — necesario para poder calcular el % solo entre quienes juegan esto,
+// no entre todos los usuarios de BAP. merge:true no toca ningún otro campo.
+async function _bapMarkGameLinked(uid){
+  if(!_bapFs || !uid) return;
+  try{
+    await setDoc(doc(_bapFs, 'bap_users', uid), { game_links: { grudgeball: true } }, { merge: true });
+  }catch(e){ console.warn('[BAP Achievements] No se pudo marcar game_links:', e.message); }
 }
 
 function _bapAchRow(a, rarity, pct, isUnlocked, dateStr){
@@ -364,6 +378,7 @@ function _fbTryRestoreBap() {
       if (!window._gbName) window._gbName = saved.name;
       _fbSetStatus('✅ Conectado (BAP ID)');
       if (window._fbHideAuthGate) window._fbHideAuthGate();
+      _bapMarkGameLinked(saved.uid);
       _fbLoadCloud();
       return;
     }
@@ -453,6 +468,7 @@ window._fbBapLogin = function() {
       } catch(err) {}
       _fbSetStatus('✅ Conectado (BAP ID)');
       if (window._fbHideAuthGate) window._fbHideAuthGate();
+      _bapMarkGameLinked(uid);
       _fbLoadCloud();
       resolve({ok:true});
     };
