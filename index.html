@@ -229,6 +229,12 @@ async function _bapMarkGameLinked(uid){
   }catch(e){ console.warn('[BAP Achievements] No se pudo marcar game_links:', e.message); }
 }
 
+// El ranked online usa el Realtime Database del PROPIO proyecto de Grudgeball
+// (grudgeball-evolution). Las rutas matchmaking/rooms/leaderboard/infinite
+// son de lectura/escritura pública en las reglas (ver notas de configuración
+// al inicio del archivo) — no requieren ninguna sesión, ni siquiera anónima,
+// para evitar acumular cuentas fantasma en Authentication.
+
 function _bapAchRow(a, rarity, pct, isUnlocked, dateStr){
   const iconBox = isUnlocked
     ? `<div style="width:48px;height:48px;border-radius:8px;flex-shrink:0;background:linear-gradient(135deg,#00d4ff,#0057a8);display:flex;align-items:center;justify-content:center;font-size:22px;">${a.icon}</div>`
