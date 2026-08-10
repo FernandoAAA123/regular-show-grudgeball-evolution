@@ -103,7 +103,15 @@ function _bapShowToast(name, icon){
   if(!t) return;
   const iconBox = document.getElementById('bapToastIcon');
   const nameEl = document.getElementById('bapToastName');
-  if(iconBox) iconBox.textContent = icon || '🏆';
+  if(iconBox){
+    if(/^https?:\/\//.test(icon||'')){
+      iconBox.style.overflow='hidden';
+      iconBox.innerHTML = `<img src="${icon}" style="width:100%;height:100%;object-fit:cover;">`;
+    } else {
+      iconBox.innerHTML = '';
+      iconBox.textContent = icon || '🏆';
+    }
+  }
   if(nameEl) nameEl.textContent = name || '';
   t.style.top = '16px';
   clearTimeout(_bapToastTimer);
@@ -140,14 +148,14 @@ window._bapUnlockAchievement = async function(achId) {
 // (debe coincidir con los ids usados en bap_id.html → GAME_ACHIEVEMENTS.grudgeball,
 //  y con el arreglo global ACHIEVEMENTS del script clásico, con prefijo 'gb_')
 const GB_ACHIEVEMENTS = [
-  { id:'gbe_first_win',       name:'PRIMERA VICTORIA',              desc:'Gana tu primera partida',                          icon:'🎉' },
+  { id:'gbe_first_win',       name:'PRIMERA VICTORIA',              desc:'Gana tu primera partida',                          icon:'https://chibi.iitranq.co.uk/dwutk7j8zznT.jpg' },
   { id:'gbe_win5',            name:'EN RACHA',                      desc:'Gana 5 partidas',                                  icon:'⭐' },
   { id:'gbe_win25',           name:'CAMPEÓN',                       desc:'Gana 25 partidas',                                 icon:'🏆' },
   { id:'gbe_win50',           name:'LEYENDA DEL PARQUE',            desc:'Gana 50 partidas',                                 icon:'👑' },
   { id:'gbe_games50',         name:'JUGADOR EMPEDERNIDO',           desc:'Juega 50 partidas (ganes o pierdas)',              icon:'🎮' },
   { id:'gbe_combo5',          name:'COMBO MASTER',                  desc:'Consigue un combo x5',                             icon:'🔥' },
   { id:'gbe_combo10',         name:'IMPARABLE',                     desc:'Consigue un combo x10',                            icon:'💥' },
-  { id:'gbe_all_chars',       name:'PLANTEL COMPLETO',              desc:'Desbloquea todos los personajes',                  icon:'👥' },
+  { id:'gbe_all_chars',       name:'PLANTEL COMPLETO',              desc:'Desbloquea todos los personajes',                  icon:'https://chibi.iitranq.co.uk/a7N4RcrD4pNc.jpg' },
   { id:'gbe_rich',            name:'MILLONARIO',                    desc:'Acumula 500 monedas',                              icon:'💰' },
   { id:'gbe_ticket_hoarder',  name:'ACAPARADOR DE BOLETOS',         desc:'Acumula 20 boletos a la vez',                      icon:'🎟️' },
   { id:'gbe_collector',       name:'COLECCIONISTA DE BALONES',      desc:'Desbloquea 5 balones distintos',                   icon:'🎨' },
@@ -160,7 +168,7 @@ const GB_ACHIEVEMENTS = [
   { id:'gbe_saga_present',    name:'DEFENSOR DEL PRESENTE',         desc:'Completa toda la saga Presente',                   icon:'🌳' },
   { id:'gbe_saga_past',       name:'GUARDIÁN DEL PASADO',           desc:'Completa toda la saga Pasado',                     icon:'🕰️' },
   { id:'gbe_saga_future',     name:'HÉROE DEL FUTURO',              desc:'Completa toda la saga Futuro',                     icon:'🚀' },
-  { id:'gbe_saga_lostTapes',  name:'ARCHIVISTA',                    desc:'Completa toda la saga The Lost Tapes',             icon:'📼' },
+  { id:'gbe_saga_lostTapes',  name:'ARCHIVISTA',                    desc:'Completa toda la saga The Lost Tapes',             icon:'https://chibi.iitranq.co.uk/TdC9XTIU2hu0.jpg' },
   { id:'gbe_beat_klorgbane',  name:'157 AÑOS DESPUÉS',              desc:'Derrota a Klorgbane, el archienemigo de Skips',    icon:'⚔️' },
   { id:'gbe_beat_destructor', name:'SALVADOR DEL PARQUE',           desc:'Derrota al Destructor de Mundos',                  icon:'🔥' },
   { id:'gbe_beat_antipops',   name:'MIL AÑOS DESPUÉS... GANAMOS',   desc:'Derrota a Anti-Pops en el Futuro',                 icon:'✨' },
@@ -236,8 +244,10 @@ async function _bapMarkGameLinked(uid){
 // para evitar acumular cuentas fantasma en Authentication.
 
 function _bapAchRow(a, rarity, pct, isUnlocked, dateStr){
+  const isUrl = /^https?:\/\//.test(a.icon);
+  const iconInner = isUrl ? `<img src="${a.icon}" style="width:100%;height:100%;object-fit:cover;">` : a.icon;
   const iconBox = isUnlocked
-    ? `<div style="width:48px;height:48px;border-radius:8px;flex-shrink:0;background:linear-gradient(135deg,#00d4ff,#0057a8);display:flex;align-items:center;justify-content:center;font-size:22px;">${a.icon}</div>`
+    ? `<div style="width:48px;height:48px;border-radius:8px;flex-shrink:0;overflow:hidden;background:linear-gradient(135deg,#00d4ff,#0057a8);display:flex;align-items:center;justify-content:center;font-size:22px;">${iconInner}</div>`
     : `<div style="width:48px;height:48px;border-radius:8px;flex-shrink:0;background:#eef0f2;display:flex;align-items:center;justify-content:center;font-size:18px;color:#9aa0a6;">🔒</div>`;
   return `
     <div style="display:flex;gap:14px;align-items:flex-start;padding:12px 20px;">
@@ -3073,14 +3083,14 @@ document.addEventListener('DOMContentLoaded', _refreshPwaInstallSection);
 // ── Catálogo global de logros de Grudgeball (usado por el perfil local Y por BAP) ──
 const ACHIEVEMENTS=[
   // ── Progresión general ──────────────────────────────
-  {id:'first_win',icon:'🎉',name:'PRIMERA VICTORIA',desc:'Gana tu primera partida',check:()=>(sv.wins||0)>=1},
+  {id:'first_win',icon:'https://chibi.iitranq.co.uk/dwutk7j8zznT.jpg',name:'PRIMERA VICTORIA',desc:'Gana tu primera partida',check:()=>(sv.wins||0)>=1},
   {id:'win5',icon:'⭐',name:'EN RACHA',desc:'Gana 5 partidas',check:()=>(sv.wins||0)>=5},
   {id:'win25',icon:'🏆',name:'CAMPEÓN',desc:'Gana 25 partidas',check:()=>(sv.wins||0)>=25},
   {id:'win50',icon:'👑',name:'LEYENDA DEL PARQUE',desc:'Gana 50 partidas',check:()=>(sv.wins||0)>=50},
   {id:'games50',icon:'🎮',name:'JUGADOR EMPEDERNIDO',desc:'Juega 50 partidas (ganes o pierdas)',check:()=>(sv.gamesPlayed||0)>=50},
   {id:'combo5',icon:'🔥',name:'COMBO MASTER',desc:'Consigue un combo x5',check:()=>(sv.comboBest||0)>=5},
   {id:'combo10',icon:'💥',name:'IMPARABLE',desc:'Consigue un combo x10',check:()=>(sv.comboBest||0)>=10},
-  {id:'all_chars',icon:'👥',name:'PLANTEL COMPLETO',desc:'Desbloquea todos los personajes',check:()=>(sv.unlockedChars||[]).length>=Object.keys(CHARS).length},
+  {id:'all_chars',icon:'https://chibi.iitranq.co.uk/a7N4RcrD4pNc.jpg',name:'PLANTEL COMPLETO',desc:'Desbloquea todos los personajes',check:()=>(sv.unlockedChars||[]).length>=Object.keys(CHARS).length},
   {id:'rich',icon:'💰',name:'MILLONARIO',desc:'Acumula 500 monedas',check:()=>(sv.coins||0)>=500},
   {id:'ticket_hoarder',icon:'🎟️',name:'ACAPARADOR DE BOLETOS',desc:'Acumula 20 boletos a la vez',check:()=>(sv.tickets||0)>=20},
   {id:'collector',icon:'🎨',name:'COLECCIONISTA DE BALONES',desc:'Desbloquea 5 balones distintos',check:()=>BALL_SKINS.filter(b=>b.unlocked).length>=5},
@@ -3094,7 +3104,7 @@ const ACHIEVEMENTS=[
   {id:'saga_present',icon:'🌳',name:'DEFENSOR DEL PRESENTE',desc:'Completa toda la saga Presente',check:()=>storySagaDoneCount('present')>=sagaAllChapters('present').length&&sagaAllChapters('present').length>0},
   {id:'saga_past',icon:'🕰️',name:'GUARDIÁN DEL PASADO',desc:'Completa toda la saga Pasado',check:()=>storySagaDoneCount('past')>=sagaAllChapters('past').length&&sagaAllChapters('past').length>0},
   {id:'saga_future',icon:'🚀',name:'HÉROE DEL FUTURO',desc:'Completa toda la saga Futuro',check:()=>storySagaDoneCount('future')>=sagaAllChapters('future').length&&sagaAllChapters('future').length>0},
-  {id:'saga_lostTapes',icon:'📼',name:'ARCHIVISTA',desc:'Completa toda la saga The Lost Tapes',check:()=>storySagaDoneCount('lostTapes')>=sagaAllChapters('lostTapes').length&&sagaAllChapters('lostTapes').length>0},
+  {id:'saga_lostTapes',icon:'https://chibi.iitranq.co.uk/TdC9XTIU2hu0.jpg',name:'ARCHIVISTA',desc:'Completa toda la saga The Lost Tapes',check:()=>storySagaDoneCount('lostTapes')>=sagaAllChapters('lostTapes').length&&sagaAllChapters('lostTapes').length>0},
   {id:'beat_klorgbane',icon:'⚔️',name:'157 AÑOS DESPUÉS',desc:'Derrota a Klorgbane, el archienemigo de Skips',check:()=>!!storyChapDone('present','p6')},
   {id:'beat_destructor',icon:'🔥',name:'SALVADOR DEL PARQUE',desc:'Derrota al Destructor de Mundos',check:()=>!!storyChapDone('present','p5b')},
   {id:'beat_antipops',icon:'✨',name:'MIL AÑOS DESPUÉS... GANAMOS',desc:'Derrota a Anti-Pops en el Futuro',check:()=>!!storyChapDone('future','f5')},
@@ -3181,7 +3191,10 @@ function showProfile(){
     const unlocked=a.check();
     const row=document.createElement('div');
     row.style.cssText=`display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:8px;border:1px solid ${unlocked?'#cc44ff33':'#0a0a1a'};background:${unlocked?'rgba(100,0,160,.12)':'rgba(0,0,0,.3)'};opacity:${unlocked?'1':'.45'};`;
-    row.innerHTML=`<div style="font-size:20px;flex-shrink:0;">${a.icon}</div><div style="flex:1;min-width:0;"><div style="font-size:6px;color:${unlocked?'#cc88ff':'#555'};letter-spacing:1px;">${a.name}</div><div style="font-size:5px;color:#334;margin-top:2px;">${a.desc}</div></div>${unlocked?'<div style="font-size:9px;">✅</div>':'<div style="font-size:9px;color:#222;">🔒</div>'}`;
+    const iconHtml = /^https?:\/\//.test(a.icon)
+      ? `<div style="width:20px;height:20px;border-radius:5px;overflow:hidden;flex-shrink:0;"><img src="${a.icon}" style="width:100%;height:100%;object-fit:cover;"></div>`
+      : `<div style="font-size:20px;flex-shrink:0;">${a.icon}</div>`;
+    row.innerHTML=`${iconHtml}<div style="flex:1;min-width:0;"><div style="font-size:6px;color:${unlocked?'#cc88ff':'#555'};letter-spacing:1px;">${a.name}</div><div style="font-size:5px;color:#334;margin-top:2px;">${a.desc}</div></div>${unlocked?'<div style="font-size:9px;">✅</div>':'<div style="font-size:9px;color:#222;">🔒</div>'}`;
     achList.appendChild(row);
   });
   body.appendChild(achList);
